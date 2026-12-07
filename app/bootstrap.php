@@ -1,10 +1,21 @@
 <?php
+require_once __DIR__ . '/helpers/auth_helpers.php';
+// L'autoload Composer est déjà chargé par public/index.php
 
-// Chargement de l'autoloader Composer
-require_once __DIR__ . '/vendor/autoload.php';
+if (!is_file(DB_PATH)) {
+    Flight::halt(500, "Base introuvable : " . DB_PATH . ". Lance : php database/init.php");
+}
 
-// Configuration du dossier des vues
-Flight::set('flight.views.path', __DIR__ . '/view');
+Flight::register('db', PDO::class, [
+    'sqlite:' . DB_PATH,
+    null,
+    null,
+    [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ],
+], function (PDO $pdo) {
+    $pdo->exec('PRAGMA foreign_keys = ON');
+});
 
-// Configuration du mode debug
 Flight::set('flight.debug', true);
