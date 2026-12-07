@@ -1,4 +1,8 @@
 <?php
+Flight::route('GET /', function () {
+    echo 'Hello';
+});
+
 // Inscription
 Flight::route('GET /register',            [AuthController::class, 'showRegister']);
 Flight::route('POST /register',           [AuthController::class, 'postRegister']);

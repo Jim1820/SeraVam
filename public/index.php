@@ -5,8 +5,6 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../app/bootstrap.php';
-require_once __DIR__ . '/../app/routes.php';
-
 
 $ds = DIRECTORY_SEPARATOR;
 
@@ -16,5 +14,6 @@ if(file_exists($config_file_path) === false) {
 }
 $config = require_once($config_file_path);
 
+require_once __DIR__ . '/../app/routes.php';
 
-require_once(__DIR__. $ds . '..' . $ds . 'app' . $ds . 'bootstrap.php');
+Flight::start();
