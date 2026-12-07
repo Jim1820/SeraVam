@@ -1,19 +1,20 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
 require_once __DIR__ . '/../vendor/autoload.php';
-require_once __DIR__ . '/../app/bootstrap.php';
 
 $ds = DIRECTORY_SEPARATOR;
 
-$config_file_path = __DIR__. $ds . '..' . $ds . 'app/config.php';
-if(file_exists($config_file_path) === false) {
-	Flight::halt(500, 'Config file not found. Please create a config.php file in the app/config directory to get started.');
+$config_file_path = __DIR__ . $ds . '..' . $ds . 'app' . $ds . 'config.php';
+if (file_exists($config_file_path) === false) {
+    Flight::halt(500, 'Config file not found. Please create a config.php file in the app directory to get started.');
 }
-$config = require_once($config_file_path);
 
+// 1. config.php d'abord : il définit DB_PATH, auth.config et les chemins d'autoload
+$config = require_once $config_file_path;
+
+// 2. bootstrap ensuite : session, helpers, connexion à la base
+require_once __DIR__ . '/../app/bootstrap.php';
+
+// 3. routes
 require_once __DIR__ . '/../app/routes.php';
 
 Flight::start();
