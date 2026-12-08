@@ -17,21 +17,13 @@ class AuthService
     public function register(array $values, string $password): int
     {
         $hash = password_hash($password, PASSWORD_DEFAULT); // bcrypt/argon2 selon PHP, sel inclus
-        $id = $this->users->create($values, $hash);
-        $this->sendVerification($id, $values['prenom'], $values['email']);
-        return $id;
+        return $this->users->create($values, $hash);
     }
 
-    private function sendVerification(int $userId, string $prenom, string $email): void
-    {
-        $token = $this->tokens->issue($userId, 'verify_email', $this->config['verify_ttl']);
-        $this->mailer->verification($email, $prenom, $token);
-    }
-
-    /** @return array{ok:bool,error:string,user:?array,unverified:bool} */
+    /** @return array{ok:bool,error:string,user:?array} */
     public function login(string $email, string $password, string $ip): array
     {
-        $fail = fn(string $m, bool $unv = false) => ['ok' => false, 'error' => $m, 'user' => null, 'unverified' => $unv];
+        $fail = fn(string $m) => ['ok' => false, 'error' => $m, 'user' => null];
 
         if ($this->limiter->tooMany('login', $email, $ip)) {
             return $fail("Trop de tentatives. Réessayez dans {$this->config['lockout_message_min']} minutes.");
@@ -45,47 +37,15 @@ class AuthService
             return $fail('E-mail ou mot de passe incorrect.'); // message volontairement identique
         }
 
-        if ($this->config['require_verified_email'] && $user['email_verified_at'] === null) {
-            return $fail("Votre adresse e-mail n'est pas encore vérifiée. Consultez votre boîte de réception.", true);
-        }
-
         if (!(bool)$user['is_active']) {
-            return $fail('Votre adresse e-mail est vérifiée, mais le compte doit encore être activé par un administrateur.');
+            return $fail('Votre compte est en attente d’activation par un administrateur.');
         }
 
         if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
             $this->users->updatePassword((int)$user['id'], password_hash($password, PASSWORD_DEFAULT));
         }
         $this->limiter->clear('login', $email);
-        return ['ok' => true, 'error' => '', 'user' => $user, 'unverified' => false];
-    }
-
-    /** @return array{ok:bool,message:string} */
-    public function verifyEmail(string $token): array
-    {
-        $r = $this->tokens->inspect($token, 'verify_email');
-        switch ($r['status']) {
-            case 'ok':
-                $this->users->markEmailVerified($r['user_id']);
-                $this->tokens->consume($r['id']);
-                return ['ok' => true, 'message' => 'Adresse e-mail vérifiée. Votre compte sera accessible après activation par un administrateur.'];
-            case 'expired':
-                return ['ok' => false, 'message' => 'Ce lien a expiré. Demandez un nouveau lien de vérification.'];
-            case 'used':
-                return ['ok' => false, 'message' => 'Ce lien a déjà été utilisé.'];
-            default:
-                return ['ok' => false, 'message' => 'Lien de vérification invalide.'];
-        }
-    }
-
-    public function resendVerification(string $email, string $ip): void
-    {
-        if ($this->limiter->tooMany('resend', $email, $ip)) { return; }
-        $this->limiter->hit('resend', $email, $ip);
-        $u = $this->users->findByEmail($email);
-        if ($u && $u['email_verified_at'] === null) {
-            $this->sendVerification((int)$u['id'], $u['prenom'], $u['email']);
-        }
+        return ['ok' => true, 'error' => '', 'user' => $user];
     }
 
     /** Retourne false si la limite est atteinte. La réponse à l'utilisateur reste neutre dans tous les cas. */
@@ -116,8 +76,6 @@ class AuthService
         }
         $this->users->updatePassword($r['user_id'], password_hash($newPassword, PASSWORD_DEFAULT));
         $this->tokens->consume($r['id']);
-        // un reset prouve aussi la possession de l'e-mail
-        $this->users->markEmailVerified($r['user_id']);
         return ['ok' => true, 'message' => 'Mot de passe modifié. Vous pouvez vous connecter.'];
     }
 

@@ -31,7 +31,6 @@ $user = $user ?? current_user();
       </form>
     <?php else: ?>
       <a class="btn btn-outline-light btn-sm" href="/login">Connexion</a>
-      <a class="btn btn-light btn-sm ms-2" href="/register">Créer un compte</a>
     <?php endif; ?>
   </div>
 </nav>

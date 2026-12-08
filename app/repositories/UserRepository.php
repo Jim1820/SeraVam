@@ -39,11 +39,6 @@ class UserRepository
         return (int)$st->fetchColumn();
     }
 
-    public function markEmailVerified(int $id): void
-    {
-        $this->pdo->prepare("UPDATE users SET email_verified_at = datetime('now') WHERE id = ?")->execute([$id]);
-    }
-
     public function updatePassword(int $id, string $hash): void
     {
         $this->pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([$hash, $id]);

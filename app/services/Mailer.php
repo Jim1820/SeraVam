@@ -22,13 +22,6 @@ class Mailer
         return mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers);
     }
 
-    public function verification(string $to, string $prenom, string $token): bool
-    {
-        $link = rtrim($this->config['app_url'], '/') . '/verify-email?token=' . $token;
-        return $this->send($to, 'Confirmez votre adresse e-mail',
-            "Bonjour $prenom,\n\nConfirmez votre adresse en cliquant ici (valable 24 h) :\n$link\n");
-    }
-
     public function reset(string $to, string $token): bool
     {
         $link = rtrim($this->config['app_url'], '/') . '/reset-password?token=' . $token;

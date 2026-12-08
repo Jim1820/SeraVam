@@ -420,6 +420,9 @@ class BusinessService
                 $update->execute([$id]);
                 $this->setVehicleStatus((int)$rental['id_voiture'], 'loue');
             } elseif ($action === 'prolonger') {
+                if (!in_array($rental['statut'], ['confirmee', 'en_cours'], true)) {
+                    throw new DomainException('Seule une location confirmée ou en cours peut être prolongée.');
+                }
                 $newEnd = trim((string)($input['date_fin'] ?? ''));
                 if (!$this->validDate($newEnd) || $newEnd < date('Y-m-d') || $newEnd <= $rental['date_fin']) {
                     throw new DomainException('La nouvelle date doit prolonger la location.');
