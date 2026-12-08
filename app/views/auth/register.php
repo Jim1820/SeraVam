@@ -15,38 +15,37 @@
 
       <?php if (!empty($success)): ?>
         <div class="alert alert-success">
-          Inscription réussie ✅ Un e-mail de confirmation vient de vous être envoyé :
-          cliquez sur le lien (valable 24 h) pour activer votre compte.
+          Inscription reçue. Vérifiez votre adresse e-mail avec le lien envoyé. En local, le lien est écrit dans <code>storage/mails.log</code>. La connexion sera possible après vérification de l’adresse et activation du compte par un administrateur.
         </div>
       <?php endif; ?>
 
-      <form id="registerForm" method="post" action="/register" novalidate>
+      <form id="registerForm" method="post" action="/register">
         <?= Csrf::field() ?>
         <div class="row g-3">
           <div class="col-md-6">
             <label for="nom" class="form-label">Nom</label>
-            <input id="nom" name="nom" class="form-control <?= cls_invalid($errors, 'nom') ?>" value="<?= e($values['nom'] ?? '') ?>">
+            <input id="nom" name="nom" required minlength="2" class="form-control <?= cls_invalid($errors, 'nom') ?>" value="<?= e($values['nom'] ?? '') ?>">
             <div class="invalid-feedback" id="nomError"><?= e($errors['nom'] ?? '') ?></div>
           </div>
           <div class="col-md-6">
             <label for="prenom" class="form-label">Prénom</label>
-            <input id="prenom" name="prenom" class="form-control <?= cls_invalid($errors, 'prenom') ?>" value="<?= e($values['prenom'] ?? '') ?>">
+            <input id="prenom" name="prenom" required minlength="2" class="form-control <?= cls_invalid($errors, 'prenom') ?>" value="<?= e($values['prenom'] ?? '') ?>">
             <div class="invalid-feedback" id="prenomError"><?= e($errors['prenom'] ?? '') ?></div>
           </div>
           <div class="col-12">
             <label for="email" class="form-label">Adresse e-mail</label>
-            <input id="email" type="email" name="email" autocomplete="username" class="form-control <?= cls_invalid($errors, 'email') ?>" value="<?= e($values['email'] ?? '') ?>">
+            <input id="email" type="email" name="email" autocomplete="username" required class="form-control <?= cls_invalid($errors, 'email') ?>" value="<?= e($values['email'] ?? '') ?>">
             <div class="invalid-feedback" id="emailError"><?= e($errors['email'] ?? '') ?></div>
           </div>
           <div class="col-md-6">
             <label for="password" class="form-label">Mot de passe</label>
-            <input id="password" type="password" name="password" autocomplete="new-password" class="form-control <?= cls_invalid($errors, 'password') ?>">
+            <input id="password" type="password" name="password" autocomplete="new-password" required minlength="10" class="form-control <?= cls_invalid($errors, 'password') ?>">
             <div class="form-text">10 caractères min., avec majuscule, minuscule et chiffre.</div>
             <div class="invalid-feedback" id="passwordError"><?= e($errors['password'] ?? '') ?></div>
           </div>
           <div class="col-md-6">
             <label for="confirm_password" class="form-label">Confirmation</label>
-            <input id="confirm_password" type="password" name="confirm_password" autocomplete="new-password" class="form-control <?= cls_invalid($errors, 'confirm_password') ?>">
+            <input id="confirm_password" type="password" name="confirm_password" autocomplete="new-password" required class="form-control <?= cls_invalid($errors, 'confirm_password') ?>">
             <div class="invalid-feedback" id="confirmPasswordError"><?= e($errors['confirm_password'] ?? '') ?></div>
           </div>
           <div class="col-md-6">
@@ -59,8 +58,6 @@
       </form>
 
       <p class="mt-3 mb-0 text-center">Déjà inscrit ? <a href="/login">Se connecter</a></p>
-      <!-- Adaptez validation-ajax.js pour appeler POST /register/validate (ajoutez le champ _csrf si besoin) -->
-      <script src="/js/validation-ajax.js" defer></script>
     </div>
   </div>
 </div>

@@ -1,17 +1,16 @@
 <?php
 Flight::route('GET /', function () {
-    echo 'Hello';
+    CatalogController::index();
 });
-
-// Inscription
-Flight::route('GET /register',            [AuthController::class, 'showRegister']);
-Flight::route('POST /register',           [AuthController::class, 'postRegister']);
-Flight::route('POST /register/validate',  [AuthController::class, 'validateRegisterAjax']);
+Flight::route('GET /vehicles/detail', [CatalogController::class, 'vehicle']);
 
 // Connexion / déconnexion (déconnexion en POST + CSRF)
 Flight::route('GET /login',               [AuthController::class, 'showLogin']);
 Flight::route('POST /login',              [AuthController::class, 'postLogin']);
 Flight::route('POST /logout',             [AuthController::class, 'logout']);
+Flight::route('GET /register',            [AuthController::class, 'showRegister']);
+Flight::route('POST /register',           [AuthController::class, 'postRegister']);
+Flight::route('POST /register/validate',  [AuthController::class, 'validateRegisterAjax']);
 
 // Vérification e-mail
 Flight::route('GET /verify-email',        [AuthController::class, 'verifyEmail']);
@@ -22,6 +21,41 @@ Flight::route('GET /forgot-password',     [AuthController::class, 'showForgot'])
 Flight::route('POST /forgot-password',    [AuthController::class, 'postForgot']);
 Flight::route('GET /reset-password',      [AuthController::class, 'showReset']);
 Flight::route('POST /reset-password',     [AuthController::class, 'postReset']);
+
+// Administration (chaque action vérifie aussi le rôle côté contrôleur/service)
+Flight::route('GET /admin', [AdminController::class, 'dashboard']);
+Flight::route('GET /admin/users', [AdminController::class, 'users']);
+Flight::route('POST /admin/users/role', [AdminController::class, 'updateRole']);
+Flight::route('POST /admin/users/status', [AdminController::class, 'updateStatus']);
+Flight::route('GET /admin/history', [AdminController::class, 'history']);
+
+// Espace employé : saisie des clients et des opérations à valider
+Flight::route('GET /employee', [EmployeeController::class, 'dashboard']);
+Flight::route('POST /employee/clients', [EmployeeController::class, 'createClient']);
+Flight::route('POST /employee/sales', [EmployeeController::class, 'createSale']);
+Flight::route('POST /employee/rentals', [EmployeeController::class, 'createRental']);
+
+// Espace gestionnaire : parc, opérations, paiements et rapports
+Flight::route('GET /manager', [ManagerController::class, 'dashboard']);
+Flight::route('GET /manager/vehicles', [ManagerController::class, 'vehicles']);
+Flight::route('POST /manager/vehicles/save', [ManagerController::class, 'saveVehicle']);
+Flight::route('POST /manager/vehicles/status', [ManagerController::class, 'setVehicleStatus']);
+Flight::route('POST /manager/vehicles/remove', [ManagerController::class, 'removeVehicle']);
+Flight::route('GET /manager/sales', [ManagerController::class, 'sales']);
+Flight::route('POST /manager/sales/update', [ManagerController::class, 'updateSale']);
+Flight::route('POST /manager/sales/action', [ManagerController::class, 'saleAction']);
+Flight::route('GET /manager/rentals', [ManagerController::class, 'rentals']);
+Flight::route('POST /manager/rentals/update', [ManagerController::class, 'updateRental']);
+Flight::route('POST /manager/rentals/action', [ManagerController::class, 'rentalAction']);
+Flight::route('GET /manager/payments', [ManagerController::class, 'payments']);
+Flight::route('POST /manager/payments', [ManagerController::class, 'savePayment']);
+Flight::route('POST /manager/payments/refund', [ManagerController::class, 'refundPayment']);
+Flight::route('GET /manager/pricing', [ManagerController::class, 'pricing']);
+Flight::route('POST /manager/pricing/tariff', [ManagerController::class, 'saveTariff']);
+Flight::route('POST /manager/pricing/offer', [ManagerController::class, 'saveOffer']);
+Flight::route('POST /manager/pricing/status', [ManagerController::class, 'setPricingActive']);
+Flight::route('GET /manager/reports', [ManagerController::class, 'reports']);
+Flight::route('GET /manager/history', [ManagerController::class, 'history']);
 
 // Page protégée d'exemple
 Flight::route('GET /home', function () {

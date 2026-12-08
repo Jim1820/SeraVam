@@ -33,6 +33,6 @@ class TokenService
 
     public function consume(int $tokenId): void
     {
-        $this->pdo->prepare('UPDATE auth_tokens SET used_at=NOW() WHERE id=?')->execute([$tokenId]);
+        $this->pdo->prepare("UPDATE auth_tokens SET used_at=datetime('now') WHERE id=?")->execute([$tokenId]);
     }
 }

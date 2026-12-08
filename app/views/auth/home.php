@@ -13,6 +13,10 @@
     <div class="card-body">
       <h5>Bonjour <?= e($user['prenom']) ?> 👋</h5>
       <p class="text-muted"><?= e($user['email']) ?></p>
+      <p>Rôle : <?= e($user['role'] ?? 'vendeur') ?></p>
+      <?php if (($user['role'] ?? '') === 'admin'): ?>
+        <a class="btn btn-primary mb-3" href="/admin">Ouvrir l’administration</a>
+      <?php endif; ?>
       <form method="post" action="/logout">
         <?= Csrf::field() ?>
         <button class="btn btn-outline-danger" type="submit">Se déconnecter</button>

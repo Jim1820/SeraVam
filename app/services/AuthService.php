@@ -49,6 +49,10 @@ class AuthService
             return $fail("Votre adresse e-mail n'est pas encore vérifiée. Consultez votre boîte de réception.", true);
         }
 
+        if (!(bool)$user['is_active']) {
+            return $fail('Votre adresse e-mail est vérifiée, mais le compte doit encore être activé par un administrateur.');
+        }
+
         if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
             $this->users->updatePassword((int)$user['id'], password_hash($password, PASSWORD_DEFAULT));
         }
@@ -64,7 +68,7 @@ class AuthService
             case 'ok':
                 $this->users->markEmailVerified($r['user_id']);
                 $this->tokens->consume($r['id']);
-                return ['ok' => true, 'message' => 'Adresse e-mail vérifiée. Vous pouvez vous connecter.'];
+                return ['ok' => true, 'message' => 'Adresse e-mail vérifiée. Votre compte sera accessible après activation par un administrateur.'];
             case 'expired':
                 return ['ok' => false, 'message' => 'Ce lien a expiré. Demandez un nouveau lien de vérification.'];
             case 'used':

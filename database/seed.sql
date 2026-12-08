@@ -1,5 +1,5 @@
--- Données de test : sqlite3 database/app.sqlite < database/seed.sql
--- À exécuter APRÈS schema.sql (les rôles, types de service et statuts y sont déjà insérés).
+-- Données de test : sqlite3 database/app.sqlite ".read database/seed.sql"
+-- À exécuter APRÈS database/migrate.php (qui applique schema.sql).
 -- Rejouable sans doublons (INSERT OR IGNORE, ids fixes).
 -- Mot de passe de tous les comptes de test : Admin1234!
 
@@ -8,10 +8,10 @@ BEGIN;
 
 -- ============ UTILISATEURS ============
 -- 1 = admin, 2 = gestionnaire, 3 = vendeur (ordre d'insertion dans schema.sql)
-INSERT OR IGNORE INTO users (id, nom, prenom, email, telephone, password_hash, id_role, email_verified_at, created_at) VALUES
-  (1, 'Rakoto',     'Jimmy', 'admin@example.com',        '034 00 000 01', '$2y$10$QZIuIJS1Qo0a5alXxiVsle1YesH9QN9onsHdo.WLcwnwkS9FOD6vG', (SELECT id_role FROM role WHERE libelle = 'admin'),        '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
-  (2, 'Randria',    'Hery',  'gestionnaire@example.com', '034 00 000 02', '$2y$10$QZIuIJS1Qo0a5alXxiVsle1YesH9QN9onsHdo.WLcwnwkS9FOD6vG', (SELECT id_role FROM role WHERE libelle = 'gestionnaire'), '2026-10-01 08:05:00', '2026-10-01 08:05:00'),
-  (3, 'Rasoanaivo', 'Mialy', 'vendeur@example.com',       '034 00 000 03', '$2y$10$QZIuIJS1Qo0a5alXxiVsle1YesH9QN9onsHdo.WLcwnwkS9FOD6vG', (SELECT id_role FROM role WHERE libelle = 'vendeur'),      '2026-10-01 08:10:00', '2026-10-01 08:10:00');
+INSERT OR IGNORE INTO users (id, nom, prenom, email, telephone, password_hash, id_role, email_verified_at, created_at, is_active) VALUES
+  (1, 'Rakoto',     'Jimmy', 'admin@example.com',        '034 00 000 01', '$2y$10$QZIuIJS1Qo0a5alXxiVsle1YesH9QN9onsHdo.WLcwnwkS9FOD6vG', (SELECT id_role FROM role WHERE libelle = 'admin'),        '2026-10-01 08:00:00', '2026-10-01 08:00:00', 1),
+  (2, 'Randria',    'Hery',  'gestionnaire@example.com', '034 00 000 02', '$2y$10$QZIuIJS1Qo0a5alXxiVsle1YesH9QN9onsHdo.WLcwnwkS9FOD6vG', (SELECT id_role FROM role WHERE libelle = 'gestionnaire'), '2026-10-01 08:05:00', '2026-10-01 08:05:00', 1),
+  (3, 'Rasoanaivo', 'Mialy', 'vendeur@example.com',       '034 00 000 03', '$2y$10$QZIuIJS1Qo0a5alXxiVsle1YesH9QN9onsHdo.WLcwnwkS9FOD6vG', (SELECT id_role FROM role WHERE libelle = 'vendeur'),      '2026-10-01 08:10:00', '2026-10-01 08:10:00', 1);
 
 -- ============ MARQUES ============
 INSERT OR IGNORE INTO marque (id_marque, nom) VALUES

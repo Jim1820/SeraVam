@@ -1,4 +1,15 @@
 <?php
+if (PHP_SAPI === 'cli-server') {
+    $requestPath = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+    $documentRoot = realpath(__DIR__);
+    $requestedFile = realpath(__DIR__ . DIRECTORY_SEPARATOR . ltrim((string)$requestPath, '/\\'));
+
+    if ($requestPath !== '/' && $documentRoot !== false && $requestedFile !== false
+        && strpos($requestedFile, $documentRoot . DIRECTORY_SEPARATOR) === 0) {
+        return false;
+    }
+}
+
 require_once __DIR__ . '/../vendor/autoload.php';
 
 $ds = DIRECTORY_SEPARATOR;

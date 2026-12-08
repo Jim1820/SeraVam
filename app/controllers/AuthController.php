@@ -111,8 +111,14 @@ class AuthController
             'id' => (int)$out['user']['id'],
             'prenom' => $out['user']['prenom'],
             'email' => $out['user']['email'],
+            'role' => $out['user']['role'],
         ];
-        Flight::redirect('/home');
+        $destination = [
+            'admin' => '/admin',
+            'gestionnaire' => '/manager',
+            'vendeur' => '/employee',
+        ][$out['user']['role']] ?? '/';
+        Flight::redirect($destination);
     }
 
     public static function logout(): void

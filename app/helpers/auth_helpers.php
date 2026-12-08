@@ -30,11 +30,38 @@ if (!function_exists('cls_invalid')) {
     function cls_invalid($errors, $field) { return ($errors[$field] ?? '') !== '' ? 'is-invalid' : ''; }
 }
 
-function require_auth(): array
+function current_user(): ?array
 {
     if (empty($_SESSION['user']['id'])) {
+        return null;
+    }
+
+    $role = (new AuthorizationService(Flight::db()))->currentRole($_SESSION['user']);
+    if ($role === null) {
+        $_SESSION = [];
+        return null;
+    }
+
+    $_SESSION['user']['role'] = $role;
+    return $_SESSION['user'];
+}
+
+function require_auth(): array
+{
+    $user = current_user();
+    if ($user === null) {
         Flight::redirect('/login');
         exit;
     }
-    return $_SESSION['user'];
+    return $user;
+}
+
+function require_role(string ...$roles): array
+{
+    $user = require_auth();
+    if (!in_array($user['role'], $roles, true)) {
+        Flight::halt(403, 'Accès interdit.');
+    }
+
+    return $user;
 }
