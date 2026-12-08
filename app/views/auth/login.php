@@ -38,17 +38,9 @@
         <button class="btn btn-primary w-100" type="submit">Se connecter</button>
       </form>
 
-      <?php if (!empty($unverified)): ?>
-        <form method="post" action="/verify-email/resend" class="mt-3">
-          <?= Csrf::field() ?>
-          <input type="hidden" name="email" value="<?= e($values['email'] ?? '') ?>">
-          <button class="btn btn-link p-0" type="submit">Renvoyer l'e-mail de vérification</button>
-        </form>
-      <?php endif; ?>
-
       <div class="d-flex justify-content-between mt-3">
         <a href="/forgot-password">Mot de passe oublié ?</a>
-        <a href="/register">Créer un compte</a>
+        <a href="/register">S'inscrire</a>
       </div>
     </div>
   </div>

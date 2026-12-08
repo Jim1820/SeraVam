@@ -3,19 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Inscription</title>
+  <title>Demande de compte professionnel</title>
   <link rel="stylesheet" href="/css/bootstrap.min.css">
   <?php include __DIR__ . '/../partials/head-assets.php'; ?>
 </head>
 <body class="bg-light">
 <div class="container" style="max-width: 720px; margin-top: 80px;">
   <div class="card">
-    <div class="card-header"><h5 class="card-title mb-0">Inscription utilisateur</h5></div>
+    <div class="card-header"><h5 class="card-title mb-0">S'inscrire</h5></div>
     <div class="card-body">
+
+      <p class="text-muted">La consultation et la recherche de véhicules sont accessibles sans compte. Ce formulaire sert à demander un accès professionnel. Après examen, l’administrateur attribuera un rôle et activera le compte. Aucune vérification par e-mail n’est nécessaire.</p>
 
       <?php if (!empty($success)): ?>
         <div class="alert alert-success">
-          Inscription reçue. Vérifiez votre adresse e-mail avec le lien envoyé. En local, le lien est écrit dans <code>storage/mails.log</code>. La connexion sera possible après vérification de l’adresse et activation du compte par un administrateur.
+          Demande reçue. Votre compte est en attente d’activation par un administrateur. Vous pourrez vous connecter directement avec votre adresse e-mail et votre mot de passe dès son activation.
         </div>
       <?php endif; ?>
 

@@ -64,7 +64,7 @@ class AuthController
             return;
         }
 
-        // Pas de connexion automatique : l'e-mail doit d'abord être vérifié.
+        // Le compte attend son activation par un administrateur.
         $page = self::emptyRegister();
         $page['success'] = true;
         Flight::render('auth/register', $page);
@@ -76,7 +76,6 @@ class AuthController
         Flight::render('auth/login', [
             'values' => ['email' => ''],
             'errors' => ['email' => '', 'password' => '', 'log' => ''],
-            'unverified' => false,
             'info' => $_SESSION['flash_info'] ?? '',
         ]);
         unset($_SESSION['flash_info']);
@@ -86,7 +85,7 @@ class AuthController
     {
         $data = (array)Flight::request()->data->getData();
         $res = Validator::validateLogin($data);
-        $page = ['values' => $res['values'], 'errors' => $res['errors'], 'unverified' => false, 'info' => ''];
+        $page = ['values' => $res['values'], 'errors' => $res['errors'], 'info' => ''];
 
         if (!self::csrfOk()) {
             $page['errors']['log'] = 'Session expirée, rechargez la page et réessayez.';
@@ -101,7 +100,6 @@ class AuthController
         $out = self::svc()->login($res['values']['email'], (string)$data['password'], self::ip());
         if (!$out['ok']) {
             $page['errors']['log'] = $out['error'];
-            $page['unverified'] = $out['unverified'];
             Flight::render('auth/login', $page);
             return;
         }
@@ -130,26 +128,6 @@ class AuthController
             setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
         }
         session_destroy();
-        Flight::redirect('/login');
-    }
-
-    // ---------- Vérification e-mail ----------
-    public static function verifyEmail(): void
-    {
-        $token = (string)(Flight::request()->query->token ?? '');
-        $r = self::svc()->verifyEmail($token);
-        Flight::render('auth/message', ['title' => "Vérification de l'e-mail", 'ok' => $r['ok'], 'message' => $r['message']]);
-    }
-
-    public static function resendVerification(): void
-    {
-        if (self::csrfOk()) {
-            $email = mb_strtolower(trim((string)(Flight::request()->data->email ?? '')));
-            if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                self::svc()->resendVerification($email, self::ip());
-            }
-        }
-        $_SESSION['flash_info'] = "Si ce compte existe et n'est pas vérifié, un nouveau lien vient d'être envoyé.";
         Flight::redirect('/login');
     }
 

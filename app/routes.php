@@ -12,10 +12,6 @@ Flight::route('GET /register',            [AuthController::class, 'showRegister'
 Flight::route('POST /register',           [AuthController::class, 'postRegister']);
 Flight::route('POST /register/validate',  [AuthController::class, 'validateRegisterAjax']);
 
-// Vérification e-mail
-Flight::route('GET /verify-email',        [AuthController::class, 'verifyEmail']);
-Flight::route('POST /verify-email/resend',[AuthController::class, 'resendVerification']);
-
 // Mot de passe oublié
 Flight::route('GET /forgot-password',     [AuthController::class, 'showForgot']);
 Flight::route('POST /forgot-password',    [AuthController::class, 'postForgot']);

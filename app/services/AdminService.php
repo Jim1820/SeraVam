@@ -61,7 +61,7 @@ class AdminService
 
         $query = $this->pdo->prepare(
             'SELECT u.id, u.nom, u.prenom, u.email, u.telephone,
-                    u.email_verified_at, u.created_at, u.is_active, r.libelle AS role
+                    u.created_at, u.is_active, r.libelle AS role
              FROM users u
              JOIN role r ON r.id_role = u.id_role' . $where . '
              ORDER BY u.id DESC
