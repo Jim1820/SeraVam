@@ -45,16 +45,20 @@
             <?= Csrf::field() ?>
             <label class="form-label" for="sale-vehicle">Véhicule disponible</label>
             <select class="form-select mb-2" id="sale-vehicle" name="vehicle_id" required>
+              <option value="" selected disabled>Choisir un véhicule</option>
               <?php foreach ($options['vehicles'] as $vehicle): ?>
                 <option value="<?= e($vehicle['id']) ?>"><?= e($vehicle['marque'] . ' ' . $vehicle['modele'] . ' — ' . number_format((float)$vehicle['prix'], 0, ',', ' ') . ' Ar') ?></option>
               <?php endforeach; ?>
             </select>
             <label class="form-label" for="sale-client">Client</label>
             <select class="form-select mb-2" id="sale-client" name="client_id" required>
+              <option value="" selected disabled>Choisir un client</option>
               <?php foreach ($options['clients'] as $client): ?>
                 <option value="<?= e($client['id']) ?>"><?= e($client['nom'] . ' ' . $client['prenom']) ?></option>
               <?php endforeach; ?>
             </select>
+            <?php if (!$options['vehicles']): ?><p class="small text-muted">Aucun véhicule disponible pour une vente.</p><?php endif; ?>
+            <?php if (!$options['clients']): ?><p class="small text-muted">Saisissez d’abord un client dans le formulaire à gauche.</p><?php endif; ?>
             <label class="form-label" for="sale-offer">Offre (facultatif)</label>
             <select class="form-select mb-3" id="sale-offer" name="offer_id">
               <option value="">Aucune offre</option>
@@ -78,22 +82,28 @@
             <?= Csrf::field() ?>
             <label class="form-label" for="rental-vehicle">Véhicule disponible</label>
             <select class="form-select mb-2" id="rental-vehicle" name="vehicle_id" required>
+              <option value="" selected disabled>Choisir un véhicule</option>
               <?php foreach ($options['vehicles'] as $vehicle): ?>
                 <option value="<?= e($vehicle['id']) ?>"><?= e($vehicle['marque'] . ' ' . $vehicle['modele']) ?></option>
               <?php endforeach; ?>
             </select>
             <label class="form-label" for="rental-client">Client</label>
             <select class="form-select mb-2" id="rental-client" name="client_id" required>
+              <option value="" selected disabled>Choisir un client</option>
               <?php foreach ($options['clients'] as $client): ?>
                 <option value="<?= e($client['id']) ?>"><?= e($client['nom'] . ' ' . $client['prenom']) ?></option>
               <?php endforeach; ?>
             </select>
             <label class="form-label" for="rental-tariff">Tarif journalier</label>
             <select class="form-select mb-2" id="rental-tariff" name="tariff_id" required>
+              <option value="" selected disabled>Choisir un tarif</option>
               <?php foreach ($options['tariffs'] as $tariff): ?>
                 <option value="<?= e($tariff['id']) ?>"><?= e($tariff['libelle'] . ' — ' . number_format((float)$tariff['prix'], 0, ',', ' ') . ' Ar/jour') ?></option>
               <?php endforeach; ?>
             </select>
+            <?php if (!$options['vehicles']): ?><p class="small text-muted">Aucun véhicule disponible pour une location.</p><?php endif; ?>
+            <?php if (!$options['clients']): ?><p class="small text-muted">Saisissez d’abord un client dans le formulaire à gauche.</p><?php endif; ?>
+            <?php if (!$options['tariffs']): ?><p class="small text-muted">Aucun tarif de location actif n’est configuré.</p><?php endif; ?>
             <div class="row">
               <div class="col"><label class="form-label" for="date-debut">Début</label><input class="form-control mb-2" id="date-debut" name="date_debut" type="date" min="<?= e(date('Y-m-d')) ?>" required></div>
               <div class="col"><label class="form-label" for="date-fin">Fin</label><input class="form-control mb-2" id="date-fin" name="date_fin" type="date" min="<?= e(date('Y-m-d')) ?>" required></div>
