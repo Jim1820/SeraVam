@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS voiture (
   modele      TEXT NOT NULL,
   prix        REAL NOT NULL CHECK (prix >= 0),      -- prix de vente
   matricule   TEXT NOT NULL UNIQUE,
+  image       TEXT,                                 -- nom du fichier, ex. 'Yaris.png'
   created_at  TEXT NOT NULL DEFAULT (datetime('now')),
   archived_at TEXT
 );
