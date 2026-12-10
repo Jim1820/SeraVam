@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= e($title) ?></title>
-  <link rel="stylesheet" href="/css/bootstrap.min.css">
+  <title><?= e($title) ?> · Tsara Motors</title>
   <?php include __DIR__ . '/../partials/head-assets.php'; ?>
 </head>
-<body class="bg-light">
-<div class="container" style="max-width: 520px; margin-top: 100px;">
-  <div class="card">
-    <div class="card-header"><h5 class="card-title mb-0"><?= e($title) ?></h5></div>
-    <div class="card-body">
-      <div class="alert alert-<?= !empty($ok) ? 'success' : 'danger' ?>"><?= e($message) ?></div>
-      <a class="btn btn-primary" href="/login">Aller à la connexion</a>
-    </div>
-  </div>
+<body class="ts-body">
+<div class="ts-auth">
+  <?php include __DIR__ . '/../partials/auth-brand.php'; ?>
+  <main class="ts-auth__main">
+    <section class="ts-authcard">
+      <span class="ts-authicon" aria-hidden="true"><?= !empty($ok) ? '✓' : '!' ?></span>
+      <h1><?= e($title) ?></h1>
+      <div class="ts-alert <?= !empty($ok) ? 'ts-alert--success' : 'ts-alert--error' ?>" role="status"><?= e($message) ?></div>
+      <a class="ts-btn ts-btn--block" href="/login">Aller à la connexion</a>
+    </section>
+  </main>
 </div>
 <?php include __DIR__ . '/../partials/scripts.php'; ?>
 </body>

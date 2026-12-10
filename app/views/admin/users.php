@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Comptes utilisateurs</title>
   <link rel="stylesheet" href="/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/madadrive.css">
 </head>
 <body class="bg-light">
 <?php include __DIR__ . '/../partials/role_nav.php'; ?>
@@ -38,11 +39,11 @@
   </form>
 
   <div class="card">
-    <div class="card-header">Utilisateurs (<?= e($pagination['total']) ?> au total · <?= e($pagination['per_page']) ?> par page)</div>
+    <div class="card-header">Utilisateurs (<?= e($pagination['total']) ?> au total)</div>
     <div class="table-responsive">
       <table class="table table-striped align-middle mb-0">
         <thead><tr>
-          <th>Nom</th><th>E-mail</th><th>Rôle / action</th><th>État</th><th>E-mail vérifié</th>
+          <th>Nom</th><th>E-mail</th><th>Rôle / action</th><th>État</th>
         </tr></thead>
         <tbody>
         <?php foreach ($users as $account): ?>
@@ -77,11 +78,10 @@
                 </button>
               </form>
             </td>
-            <td><?= $account['email_verified_at'] !== null ? 'Oui' : 'Non' ?></td>
           </tr>
         <?php endforeach; ?>
         <?php if (!$users): ?>
-          <tr><td colspan="5" class="text-center text-muted py-4">Aucun utilisateur pour ces critères.</td></tr>
+          <tr><td colspan="4" class="text-center text-muted py-4">Aucun utilisateur pour ces critères.</td></tr>
         <?php endif; ?>
         </tbody>
       </table>

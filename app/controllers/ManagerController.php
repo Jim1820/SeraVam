@@ -29,7 +29,33 @@ class ManagerController
         Flight::render('manager/sales', [
             'user' => $user,
             'sales' => $service->sales($user),
+            'flash' => self::takeFlash(),
+        ]);
+    }
+
+    public static function saleDetails(string $id): void
+    {
+        $user = require_role('gestionnaire');
+        $service = new BusinessService(Flight::db());
+        $saleId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $sale = null;
+        if ($saleId !== false) {
+            foreach ($service->sales($user) as $row) {
+                if ((int)$row['id'] === $saleId) {
+                    $sale = $row;
+                    break;
+                }
+            }
+        }
+        if ($sale === null) {
+            Flight::halt(404, 'Vente introuvable.');
+            return;
+        }
+        Flight::render('manager/sale_details', [
+            'user' => $user,
+            'sale' => $sale,
             'clients' => $service->managerClients($user),
+            'payments' => $service->paymentsForSale($user, (int)$sale['id']),
             'flash' => self::takeFlash(),
         ]);
     }
@@ -41,6 +67,31 @@ class ManagerController
         Flight::render('manager/rentals', [
             'user' => $user,
             'rentals' => $service->rentals($user),
+            'flash' => self::takeFlash(),
+        ]);
+    }
+
+    public static function rentalDetails(string $id): void
+    {
+        $user = require_role('gestionnaire');
+        $service = new BusinessService(Flight::db());
+        $rentalId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $rental = null;
+        if ($rentalId !== false) {
+            foreach ($service->rentals($user) as $row) {
+                if ((int)$row['id'] === $rentalId) {
+                    $rental = $row;
+                    break;
+                }
+            }
+        }
+        if ($rental === null) {
+            Flight::halt(404, 'Location introuvable.');
+            return;
+        }
+        Flight::render('manager/rental_details', [
+            'user' => $user,
+            'rental' => $rental,
             'clients' => $service->managerClients($user),
             'flash' => self::takeFlash(),
         ]);
@@ -130,7 +181,9 @@ class ManagerController
 
     public static function updateSale(): void
     {
-        self::run('/manager/sales', function (array $user, array $data): void {
+        $post = (array)Flight::request()->data->getData();
+        $id = (int)($post['sale_id'] ?? 0);
+        self::run($id > 0 ? '/manager/sales/' . $id : '/manager/sales', function (array $user, array $data): void {
             (new BusinessService(Flight::db()))->updateSale($user, $data);
             self::flash('success', 'La vente a été modifiée.');
         });
@@ -138,7 +191,9 @@ class ManagerController
 
     public static function saleAction(): void
     {
-        self::run('/manager/sales', function (array $user, array $data): void {
+        $post = (array)Flight::request()->data->getData();
+        $id = (int)($post['sale_id'] ?? 0);
+        self::run($id > 0 ? '/manager/sales/' . $id : '/manager/sales', function (array $user, array $data): void {
             (new BusinessService(Flight::db()))->actOnSale(
                 $user,
                 (int)($data['sale_id'] ?? 0),
@@ -151,7 +206,9 @@ class ManagerController
 
     public static function updateRental(): void
     {
-        self::run('/manager/rentals', function (array $user, array $data): void {
+        $post = (array)Flight::request()->data->getData();
+        $id = (int)($post['rental_id'] ?? 0);
+        self::run($id > 0 ? '/manager/rentals/' . $id : '/manager/rentals', function (array $user, array $data): void {
             (new BusinessService(Flight::db()))->updateRental($user, $data);
             self::flash('success', 'La location a été modifiée.');
         });
@@ -159,7 +216,9 @@ class ManagerController
 
     public static function rentalAction(): void
     {
-        self::run('/manager/rentals', function (array $user, array $data): void {
+        $post = (array)Flight::request()->data->getData();
+        $id = (int)($post['rental_id'] ?? 0);
+        self::run($id > 0 ? '/manager/rentals/' . $id : '/manager/rentals', function (array $user, array $data): void {
             (new BusinessService(Flight::db()))->actOnRental(
                 $user,
                 (int)($data['rental_id'] ?? 0),
@@ -175,6 +234,16 @@ class ManagerController
         self::run('/manager/payments', function (array $user, array $data): void {
             (new BusinessService(Flight::db()))->recordPayment($user, $data);
             self::flash('success', 'Le paiement a été enregistré.');
+        });
+    }
+
+    public static function saveSalePayment(): void
+    {
+        $post = (array)Flight::request()->data->getData();
+        $id = (int)($post['sale_id'] ?? 0);
+        self::run($id > 0 ? '/manager/sales/' . $id : '/manager/sales', function (array $user, array $data): void {
+            (new BusinessService(Flight::db()))->recordPayment($user, $data);
+            self::flash('success', 'Le paiement de la vente a été enregistré.');
         });
     }
 

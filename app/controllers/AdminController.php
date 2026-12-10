@@ -24,6 +24,22 @@ class AdminController
         ]);
     }
 
+    public static function historyEntryDetails(string $id): void
+    {
+        $user = require_role('admin');
+        $entryId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $details = $entryId === false
+            ? null
+            : (new AuditService(Flight::db()))->adminEntryDetails($user, $entryId);
+
+        if ($details === null) {
+            Flight::halt(404, 'Entrée d’historique introuvable.');
+            return;
+        }
+
+        Flight::json($details);
+    }
+
     public static function users(): void
     {
         $user = require_role('admin');

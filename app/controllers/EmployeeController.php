@@ -8,10 +8,30 @@ class EmployeeController
         Flight::render('employee/dashboard', [
             'user' => $user,
             'clients' => $service->clients($user),
-            'options' => $service->transactionFormOptions($user),
-            'flash' => $_SESSION['employee_flash'] ?? null,
+            'flash' => self::takeFlash(),
         ]);
-        unset($_SESSION['employee_flash']);
+    }
+
+    public static function createSalePage(): void
+    {
+        $user = require_role('vendeur');
+        $service = new BusinessService(Flight::db());
+        Flight::render('employee/create_sale', [
+            'user' => $user,
+            'options' => $service->transactionFormOptions($user),
+            'flash' => self::takeFlash(),
+        ]);
+    }
+
+    public static function createRentalPage(): void
+    {
+        $user = require_role('vendeur');
+        $service = new BusinessService(Flight::db());
+        Flight::render('employee/create_rental', [
+            'user' => $user,
+            'options' => $service->transactionFormOptions($user),
+            'flash' => self::takeFlash(),
+        ]);
     }
 
     public static function createClient(): void
@@ -29,7 +49,7 @@ class EmployeeController
             $service->createSale($user, $data);
             self::flash('success', 'La vente a été créée en attente de validation.');
         });
-        Flight::redirect('/employee');
+        Flight::redirect('/employee/sales/new');
     }
 
     public static function createRental(): void
@@ -38,7 +58,7 @@ class EmployeeController
             $service->createRental($user, $data);
             self::flash('success', 'La location a été créée en attente de validation.');
         });
-        Flight::redirect('/employee');
+        Flight::redirect('/employee/rentals/new');
     }
 
     private static function run(callable $action): void
@@ -60,5 +80,12 @@ class EmployeeController
     private static function flash(string $type, string $message): void
     {
         $_SESSION['employee_flash'] = ['type' => $type, 'message' => $message];
+    }
+
+    private static function takeFlash(): ?array
+    {
+        $flash = $_SESSION['employee_flash'] ?? null;
+        unset($_SESSION['employee_flash']);
+        return $flash;
     }
 }

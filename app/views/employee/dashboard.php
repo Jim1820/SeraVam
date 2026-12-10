@@ -3,136 +3,83 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Espace employé</title>
+  <title>Espace vendeur</title>
   <link rel="stylesheet" href="/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/madadrive.css">
 </head>
 <body class="bg-light">
 <?php include __DIR__ . '/../partials/role_nav.php'; ?>
 <main class="container py-4">
-  <h1 class="h3 mb-4">Espace employé</h1>
+  <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+    <div>
+      <p class="mb-1 text-uppercase small fw-bold text-success">Espace vendeur</p>
+      <h1 class="h3 mb-1">Bonjour <?= e($user['prenom'] ?? '') ?></h1>
+      <p class="mb-0 text-muted">Choisissez une opération pour démarrer. Chaque transaction a son propre formulaire.</p>
+    </div>
+    <a class="btn btn-outline-primary" href="/">Voir le catalogue</a>
+  </div>
+
   <?php if (!empty($flash)): ?>
     <div class="alert alert-<?= e($flash['type']) ?>" role="alert"><?= e($flash['message']) ?></div>
   <?php endif; ?>
 
-  <div class="row g-4">
-    <section class="col-lg-4">
-      <div class="card h-100">
-        <div class="card-header">Saisir un nouveau client</div>
-        <div class="card-body">
-          <form method="post" action="/employee/clients">
-            <?= Csrf::field() ?>
-            <label class="form-label" for="client-nom">Nom</label>
-            <input class="form-control mb-2" id="client-nom" name="nom" required minlength="2">
-            <label class="form-label" for="client-prenom">Prénom</label>
-            <input class="form-control mb-2" id="client-prenom" name="prenom">
-            <label class="form-label" for="client-phone">Téléphone</label>
-            <input class="form-control mb-2" id="client-phone" name="telephone">
-            <label class="form-label" for="client-email">E-mail</label>
-            <input class="form-control mb-2" id="client-email" name="email" type="email">
-            <label class="form-label" for="client-address">Adresse</label>
-            <textarea class="form-control mb-3" id="client-address" name="adresse" rows="2"></textarea>
-            <button class="btn btn-primary" type="submit">Enregistrer le client</button>
-          </form>
+  <section class="row g-3 mb-4" aria-label="Créer une transaction">
+    <div class="col-md-6">
+      <a class="card h-100 text-decoration-none text-reset" href="/employee/sales/new">
+        <div class="card-body d-flex align-items-center gap-3">
+          <span class="md-action-icon md-action-icon-sale" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 14H5L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg></span>
+          <span class="flex-grow-1">
+            <strong class="d-block">Créer une vente</strong>
+            <small class="text-muted">Sélectionner un véhicule, un client et une offre.</small>
+          </span>
+          <span class="text-success fw-bold" aria-hidden="true">→</span>
         </div>
-      </div>
-    </section>
-
-    <section class="col-lg-4">
-      <div class="card h-100">
-        <div class="card-header">Initialiser une vente</div>
-        <div class="card-body">
-          <form method="post" action="/employee/sales">
-            <?= Csrf::field() ?>
-            <label class="form-label" for="sale-vehicle">Véhicule disponible</label>
-            <select class="form-select mb-2" id="sale-vehicle" name="vehicle_id" required>
-              <option value="" selected disabled>Choisir un véhicule</option>
-              <?php foreach ($options['vehicles'] as $vehicle): ?>
-                <option value="<?= e($vehicle['id']) ?>"><?= e($vehicle['marque'] . ' ' . $vehicle['modele'] . ' — ' . number_format((float)$vehicle['prix'], 0, ',', ' ') . ' Ar') ?></option>
-              <?php endforeach; ?>
-            </select>
-            <label class="form-label" for="sale-client">Client</label>
-            <select class="form-select mb-2" id="sale-client" name="client_id" required>
-              <option value="" selected disabled>Choisir un client</option>
-              <?php foreach ($options['clients'] as $client): ?>
-                <option value="<?= e($client['id']) ?>"><?= e($client['nom'] . ' ' . $client['prenom']) ?></option>
-              <?php endforeach; ?>
-            </select>
-            <?php if (!$options['vehicles']): ?><p class="small text-muted">Aucun véhicule disponible pour une vente.</p><?php endif; ?>
-            <?php if (!$options['clients']): ?><p class="small text-muted">Saisissez d’abord un client dans le formulaire à gauche.</p><?php endif; ?>
-            <label class="form-label" for="sale-offer">Offre (facultatif)</label>
-            <select class="form-select mb-3" id="sale-offer" name="offer_id">
-              <option value="">Aucune offre</option>
-              <?php foreach ($options['offers'] as $offer): ?>
-                <?php if ($offer['service'] === null || $offer['service'] === 'vente'): ?>
-                  <option value="<?= e($offer['id']) ?>"><?= e($offer['libelle']) ?></option>
-                <?php endif; ?>
-              <?php endforeach; ?>
-            </select>
-            <button class="btn btn-primary" type="submit" <?= !$options['vehicles'] || !$options['clients'] ? 'disabled' : '' ?>>Créer en attente de validation</button>
-          </form>
+      </a>
+    </div>
+    <div class="col-md-6">
+      <a class="card h-100 text-decoration-none text-reset" href="/employee/rentals/new">
+        <div class="card-body d-flex align-items-center gap-3">
+          <span class="md-action-icon md-action-icon-rental" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 11h18"/><circle cx="14" cy="16" r="3"/><path d="M14 14.5V16l1 1"/></svg></span>
+          <span class="flex-grow-1">
+            <strong class="d-block">Créer une location</strong>
+            <small class="text-muted">Définir le véhicule, les dates et le tarif.</small>
+          </span>
+          <span class="text-success fw-bold" aria-hidden="true">→</span>
         </div>
-      </div>
-    </section>
+      </a>
+    </div>
+  </section>
 
-    <section class="col-lg-4">
-      <div class="card h-100">
-        <div class="card-header">Initialiser une location</div>
-        <div class="card-body">
-          <form method="post" action="/employee/rentals">
-            <?= Csrf::field() ?>
-            <label class="form-label" for="rental-vehicle">Véhicule disponible</label>
-            <select class="form-select mb-2" id="rental-vehicle" name="vehicle_id" required>
-              <option value="" selected disabled>Choisir un véhicule</option>
-              <?php foreach ($options['vehicles'] as $vehicle): ?>
-                <option value="<?= e($vehicle['id']) ?>"><?= e($vehicle['marque'] . ' ' . $vehicle['modele']) ?></option>
-              <?php endforeach; ?>
-            </select>
-            <label class="form-label" for="rental-client">Client</label>
-            <select class="form-select mb-2" id="rental-client" name="client_id" required>
-              <option value="" selected disabled>Choisir un client</option>
-              <?php foreach ($options['clients'] as $client): ?>
-                <option value="<?= e($client['id']) ?>"><?= e($client['nom'] . ' ' . $client['prenom']) ?></option>
-              <?php endforeach; ?>
-            </select>
-            <label class="form-label" for="rental-tariff">Tarif journalier</label>
-            <select class="form-select mb-2" id="rental-tariff" name="tariff_id" required>
-              <option value="" selected disabled>Choisir un tarif</option>
-              <?php foreach ($options['tariffs'] as $tariff): ?>
-                <option value="<?= e($tariff['id']) ?>"><?= e($tariff['libelle'] . ' — ' . number_format((float)$tariff['prix'], 0, ',', ' ') . ' Ar/jour') ?></option>
-              <?php endforeach; ?>
-            </select>
-            <?php if (!$options['vehicles']): ?><p class="small text-muted">Aucun véhicule disponible pour une location.</p><?php endif; ?>
-            <?php if (!$options['clients']): ?><p class="small text-muted">Saisissez d’abord un client dans le formulaire à gauche.</p><?php endif; ?>
-            <?php if (!$options['tariffs']): ?><p class="small text-muted">Aucun tarif de location actif n’est configuré.</p><?php endif; ?>
-            <div class="row">
-              <div class="col"><label class="form-label" for="date-debut">Début</label><input class="form-control mb-2" id="date-debut" name="date_debut" type="date" min="<?= e(date('Y-m-d')) ?>" required></div>
-              <div class="col"><label class="form-label" for="date-fin">Fin</label><input class="form-control mb-2" id="date-fin" name="date_fin" type="date" min="<?= e(date('Y-m-d')) ?>" required></div>
-            </div>
-            <label class="form-label" for="rental-offer">Offre (facultatif)</label>
-            <select class="form-select mb-3" id="rental-offer" name="offer_id">
-              <option value="">Aucune offre</option>
-              <?php foreach ($options['offers'] as $offer): ?>
-                <?php if ($offer['service'] === null || $offer['service'] === 'location'): ?>
-                  <option value="<?= e($offer['id']) ?>"><?= e($offer['libelle']) ?></option>
-                <?php endif; ?>
-              <?php endforeach; ?>
-            </select>
-            <button class="btn btn-primary" type="submit" <?= !$options['vehicles'] || !$options['clients'] || !$options['tariffs'] ? 'disabled' : '' ?>>Créer en attente de validation</button>
-          </form>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <section class="card mt-4">
-    <div class="card-header">Clients saisis</div>
+  <section class="card">
+    <div class="card-header d-flex align-items-center justify-content-between gap-2">
+      <span>Clients enregistrés</span>
+      <span class="badge rounded-pill text-bg-light"><?= count($clients) ?></span>
+    </div>
+    <div class="card-body border-bottom">
+      <form class="row g-2 align-items-end" method="post" action="/employee/clients">
+        <?= Csrf::field() ?>
+        <div class="col-sm-6 col-lg-2"><label class="form-label" for="client-nom">Nom *</label><input class="form-control" id="client-nom" name="nom" required minlength="2"></div>
+        <div class="col-sm-6 col-lg-2"><label class="form-label" for="client-prenom">Prénom</label><input class="form-control" id="client-prenom" name="prenom"></div>
+        <div class="col-sm-6 col-lg-2"><label class="form-label" for="client-phone">Téléphone</label><input class="form-control" id="client-phone" name="telephone"></div>
+        <div class="col-sm-6 col-lg-3"><label class="form-label" for="client-email">E-mail</label><input class="form-control" id="client-email" name="email" type="email"></div>
+        <div class="col-sm-8 col-lg-2"><label class="form-label" for="client-address">Adresse</label><input class="form-control" id="client-address" name="adresse"></div>
+        <div class="col-sm-4 col-lg-1"><button class="btn btn-primary w-100" type="submit">Ajouter</button></div>
+      </form>
+    </div>
     <div class="table-responsive">
-      <table class="table table-striped mb-0"><thead><tr><th>Nom</th><th>Téléphone</th><th>E-mail</th></tr></thead><tbody>
-      <?php foreach ($clients as $client): ?>
-        <tr><td><?= e($client['nom'] . ' ' . $client['prenom']) ?></td><td><?= e($client['telephone'] ?? '') ?></td><td><?= e($client['email'] ?? '') ?></td></tr>
-      <?php endforeach; ?>
-      <?php if (!$clients): ?><tr><td colspan="3" class="text-center text-muted">Aucun client saisi.</td></tr><?php endif; ?>
-      </tbody></table>
+      <table class="table table-striped align-middle mb-0">
+        <thead><tr><th>Client</th><th>Téléphone</th><th>E-mail</th></tr></thead>
+        <tbody>
+        <?php foreach ($clients as $client): ?>
+          <tr>
+            <td class="fw-semibold"><?= e(trim(($client['prenom'] ?? '') . ' ' . $client['nom'])) ?></td>
+            <td><?= e($client['telephone'] ?? '—') ?></td>
+            <td><?= e($client['email'] ?? '—') ?></td>
+          </tr>
+        <?php endforeach; ?>
+        <?php if (!$clients): ?><tr><td colspan="3" class="text-center text-muted py-4">Aucun client enregistré.</td></tr><?php endif; ?>
+        </tbody>
+      </table>
     </div>
   </section>
 </main>

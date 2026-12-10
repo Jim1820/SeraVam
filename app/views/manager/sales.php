@@ -1,48 +1,39 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gestion des ventes</title><link rel="stylesheet" href="/css/bootstrap.min.css"></head>
-<body class="bg-light">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Traitement des ventes</title><link rel="stylesheet" href="/css/bootstrap.min.css"><link rel="stylesheet" href="/css/madadrive.css"></head>
+<body class="bg-light ts-app-body">
 <?php include __DIR__ . '/../partials/role_nav.php'; ?>
-<main class="container py-4">
-  <h1 class="h3 mb-4">Gestion des ventes</h1>
-  <?php if (!empty($flash)): ?><div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div><?php endif; ?>
-  <div class="card"><div class="table-responsive">
-    <table class="table table-striped align-middle mb-0">
-      <thead><tr><th>Vente</th><th>Client / véhicule</th><th>Montant</th><th>Modifier</th><th>Actions</th></tr></thead>
-      <tbody>
-      <?php foreach ($sales as $sale): ?>
-        <tr>
-          <td>#<?= e($sale['id']) ?><br><span class="badge text-bg-secondary"><?= e($sale['statut']) ?></span><br><small><?= e($sale['date_vente']) ?></small></td>
-          <td><?= e($sale['client_prenom'] . ' ' . $sale['client_nom']) ?><br><?= e($sale['modele'] . ' · ' . $sale['matricule']) ?><br><small>Employé : <?= e($sale['employe'] ?? '') ?></small></td>
-          <td><?= e(number_format((float)$sale['prix_vente'] - (float)$sale['montant_remise'], 0, ',', ' ')) ?> Ar</td>
-          <td>
-            <?php if ($sale['statut'] !== 'annulee'): ?>
-            <form method="post" action="/manager/sales/update" class="d-flex gap-2">
-              <?= Csrf::field() ?><input type="hidden" name="sale_id" value="<?= e($sale['id']) ?>">
-              <select class="form-select form-select-sm" name="client_id" required>
-                <?php foreach ($clients as $client): ?>
-                  <option value="<?= e($client['id']) ?>" <?= (int)$client['id'] === (int)$sale['id_client'] ? 'selected' : '' ?>><?= e($client['nom'] . ' ' . $client['prenom']) ?></option>
-                <?php endforeach; ?>
-              </select>
-              <input class="form-control form-control-sm" type="number" min="0" step="1" name="prix_vente" value="<?= e($sale['prix_vente']) ?>" required>
-              <button class="btn btn-sm btn-outline-primary">Modifier</button>
-            </form>
-            <?php endif; ?>
-          </td>
-          <td>
-            <?php if ($sale['statut'] === 'en_attente'): ?>
-              <form method="post" action="/manager/sales/action" class="mb-1"><?= Csrf::field() ?><input type="hidden" name="sale_id" value="<?= e($sale['id']) ?>"><input type="hidden" name="action" value="confirmer"><button class="btn btn-sm btn-success">Valider</button></form>
-            <?php endif; ?>
-            <?php if ($sale['statut'] !== 'annulee'): ?>
-              <form method="post" action="/manager/sales/action" onsubmit="return confirm('Annuler cette vente ?')"><?= Csrf::field() ?><input type="hidden" name="sale_id" value="<?= e($sale['id']) ?>"><input type="hidden" name="action" value="annuler"><input class="form-control form-control-sm mb-1" name="motif" placeholder="Motif d’annulation"><button class="btn btn-sm btn-outline-danger">Annuler</button></form>
-            <?php endif; ?>
-          </td>
-        </tr>
-      <?php endforeach; ?>
-      <?php if (!$sales): ?><tr><td colspan="5" class="text-center text-muted py-4">Aucune vente.</td></tr><?php endif; ?>
-      </tbody>
-    </table>
-  </div></div>
+<main class="container py-4 ts-app-main">
+  <header class="ts-pagehead">
+    <div><small>Espace gestionnaire · Commercial</small><h1>Traitement des ventes</h1><p>Ouvrez une vente pour vérifier ses informations, l’ajuster ou la valider.</p></div>
+    <div class="ts-actions"><span class="md-count-pill"><?= count($sales) ?> dossier<?= count($sales) === 1 ? '' : 's' ?></span></div>
+  </header>
+  <?php if (!empty($flash)): ?><div class="alert alert-<?= e($flash['type']) ?>" role="alert"><?= e($flash['message']) ?></div><?php endif; ?>
+  <div class="ts-tablewrap">
+      <table class="ts-table">
+        <thead><tr><th>Dossier</th><th>Client</th><th>Véhicule</th><th>Montant net</th><th>État</th><th class="text-end">Traitement</th></tr></thead>
+        <tbody>
+        <?php foreach ($sales as $sale):
+          $status = [
+              'en_attente' => ['En attente', 'ts-chip--orange'],
+              'confirmee' => ['Confirmée', 'ts-chip--green'],
+              'annulee' => ['Annulée', ''],
+          ][$sale['statut']] ?? [$sale['statut'], ''];
+          $net = max(0, (float)$sale['prix_vente'] - (float)$sale['montant_remise']);
+        ?>
+          <tr>
+            <td><span class="fw-bold">Vente #<?= e($sale['id']) ?></span><small class="d-block text-muted"><?= e($sale['date_vente']) ?></small></td>
+            <td><span class="fw-semibold"><?= e(trim($sale['client_prenom'] . ' ' . $sale['client_nom'])) ?></span><small class="d-block text-muted">Vendeur : <?= e($sale['employe'] ?? '—') ?></small></td>
+            <td><span class="fw-semibold"><?= e($sale['modele']) ?></span><small class="d-block text-muted"><?= e($sale['matricule']) ?></small></td>
+            <td><span class="fw-bold"><?= e(number_format($net, 0, ',', ' ')) ?> Ar</span><?php if ((float)$sale['montant_remise'] > 0): ?><small class="d-block text-muted">Remise : <?= e(number_format((float)$sale['montant_remise'], 0, ',', ' ')) ?> Ar</small><?php endif; ?></td>
+            <td><span class="ts-chip <?= e($status[1]) ?>"><i></i><?= e($status[0]) ?></span></td>
+            <td class="text-end"><a class="ts-btn ts-btn--secondary ts-btn--sm" href="/manager/sales/<?= e($sale['id']) ?>"><?= $sale['statut'] === 'en_attente' ? 'Paiement & traitement' : 'Ouvrir le dossier' ?></a></td>
+          </tr>
+        <?php endforeach; ?>
+        <?php if (!$sales): ?><tr><td colspan="6" class="text-center text-muted py-5">Aucune vente à traiter.</td></tr><?php endif; ?>
+        </tbody>
+      </table>
+  </div>
 </main>
 </body>
 </html>

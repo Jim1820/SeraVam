@@ -201,7 +201,9 @@ class BusinessService
         return $this->pdo->query(
             'SELECT v.id, v.id_client, v.prix_vente, v.montant_remise, v.statut, v.date_vente,
                     c.nom AS client_nom, c.prenom AS client_prenom,
-                    a.modele, a.matricule, u.prenom AS employe
+                     a.modele, a.matricule, u.prenom AS employe,
+                     COALESCE((SELECT SUM(p.montant) FROM paiement p
+                               WHERE p.id_vente = v.id AND p.statut = \'paye\'), 0) AS montant_paye
              FROM vente v
              JOIN client c ON c.id = v.id_client
              JOIN voiture a ON a.id = v.id_voiture
@@ -257,6 +259,15 @@ class BusinessService
             if ($action === 'confirmer') {
                 if ($sale['statut'] !== 'en_attente') {
                     throw new DomainException('Seule une vente en attente peut être confirmée.');
+                }
+                $paidQuery = $this->pdo->prepare(
+                    "SELECT COALESCE(SUM(montant), 0) FROM paiement
+                     WHERE id_vente = ? AND statut = 'paye'"
+                );
+                $paidQuery->execute([$id]);
+                $total = max(0, (float)$sale['prix_vente'] - (float)$sale['montant_remise']);
+                if ((float)$paidQuery->fetchColumn() + 0.00001 < $total) {
+                    throw new DomainException('Le paiement intégral de la vente est requis avant confirmation.');
                 }
                 $this->assertVehicleNotSold($sale['id_voiture']);
                 $movementId = $this->createMovement((int)$sale['id_voiture'], 'vente');
@@ -473,6 +484,18 @@ class BusinessService
         )->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function paymentsForSale(array $actor, int $saleId): array
+    {
+        $this->authorization->requireRole($actor, 'gestionnaire');
+        $this->saleById($saleId);
+        $query = $this->pdo->prepare(
+            'SELECT id, montant, moyen, statut, date_paiement, reference
+             FROM paiement WHERE id_vente = ? ORDER BY id DESC'
+        );
+        $query->execute([$saleId]);
+        return $query->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function payableOperations(array $actor): array
     {
         $this->authorization->requireRole($actor, 'gestionnaire');
@@ -513,8 +536,8 @@ class BusinessService
             $total = max(0, (float)$operation['prix_vente'] - (float)$operation['montant_remise']);
             $condition = 'id_vente = ?';
             $operationId = $saleId;
-            if ($operation['statut'] !== 'confirmee') {
-                throw new DomainException('Seule une vente confirmée peut recevoir un paiement.');
+            if (!in_array($operation['statut'], ['en_attente', 'confirmee'], true)) {
+                throw new DomainException('Cette vente ne peut pas recevoir de paiement.');
             }
         } else {
             $operation = $this->rentalById($rentalId);

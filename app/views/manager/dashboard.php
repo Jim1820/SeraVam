@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Espace gestionnaire</title>
   <link rel="stylesheet" href="/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/madadrive.css">
 </head>
 <body class="bg-light">
 <?php include __DIR__ . '/../partials/role_nav.php'; ?>

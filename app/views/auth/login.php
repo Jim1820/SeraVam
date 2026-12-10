@@ -3,47 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Connexion</title>
-  <link rel="stylesheet" href="/css/bootstrap.min.css">
+  <title>Connexion · Tsara Motors</title>
   <?php include __DIR__ . '/../partials/head-assets.php'; ?>
 </head>
-<body class="bg-light">
-<div class="container" style="max-width: 480px; margin-top: 100px;">
-  <div class="card">
-    <div class="card-header"><h5 class="card-title mb-0">Connexion</h5></div>
-    <div class="card-body">
+<body class="ts-body">
+<div class="ts-auth">
+  <?php include __DIR__ . '/../partials/auth-brand.php'; ?>
+  <main class="ts-auth__main">
+    <section class="ts-authcard">
+      <span class="ts-authicon" aria-hidden="true">↗</span>
+      <h1>Connexion équipe</h1>
+      <p class="sub">Identifiez-vous avec un compte professionnel activé.</p>
 
-      <?php if (!empty($info)): ?>
-        <div class="alert alert-success"><?= e($info) ?></div>
-      <?php endif; ?>
-
-      <?php if (!empty($errors['log'])): ?>
-        <div class="alert alert-danger" role="alert"><?= e($errors['log']) ?></div>
-      <?php endif; ?>
+      <?php if (!empty($info)): ?><div class="ts-alert ts-alert--success" role="status"><?= e($info) ?></div><?php endif; ?>
+      <?php if (!empty($errors['log'])): ?><div class="ts-alert ts-alert--error" role="alert"><?= e($errors['log']) ?></div><?php endif; ?>
 
       <form method="post" action="/login" novalidate>
         <?= Csrf::field() ?>
-        <div class="mb-3">
-          <label for="email" class="form-label">Adresse e-mail</label>
-          <input id="email" type="email" name="email" autocomplete="username"
-                 class="form-control <?= cls_invalid($errors, 'email') ?>" value="<?= e($values['email'] ?? '') ?>">
-          <div class="invalid-feedback"><?= e($errors['email'] ?? '') ?></div>
-        </div>
-        <div class="mb-3">
-          <label for="password" class="form-label">Mot de passe</label>
-          <input id="password" type="password" name="password" autocomplete="current-password"
-                 class="form-control <?= cls_invalid($errors, 'password') ?>">
-          <div class="invalid-feedback"><?= e($errors['password'] ?? '') ?></div>
-        </div>
-        <button class="btn btn-primary w-100" type="submit">Se connecter</button>
+        <label class="ts-field">
+          <span class="ts-label">Adresse e-mail</span>
+          <input type="email" name="email" autocomplete="username" class="ts-input <?= cls_invalid($errors, 'email') ?>" value="<?= e($values['email'] ?? '') ?>">
+          <span class="ts-feedback"><?= e($errors['email'] ?? '') ?></span>
+        </label>
+        <label class="ts-field">
+          <span class="ts-label">Mot de passe</span>
+          <input type="password" name="password" autocomplete="current-password" class="ts-input <?= cls_invalid($errors, 'password') ?>">
+          <span class="ts-feedback"><?= e($errors['password'] ?? '') ?></span>
+        </label>
+        <button class="ts-btn ts-btn--block ts-btn--lg" type="submit">Se connecter</button>
       </form>
 
-      <div class="d-flex justify-content-between mt-3">
-        <a href="/forgot-password">Mot de passe oublié ?</a>
-        <a href="/register">S'inscrire</a>
+      <div class="ts-authfoot">
+        <p><a href="/forgot-password">Mot de passe oublié ?</a></p>
+        <p class="mt-2">Pas encore de compte ? <a href="/register">Faire une demande d’accès</a></p>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
 </div>
 <?php include __DIR__ . '/../partials/scripts.php'; ?>
 </body>
