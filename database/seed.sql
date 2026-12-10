@@ -21,14 +21,18 @@ INSERT OR IGNORE INTO marque (id_marque, nom) VALUES
 INSERT OR IGNORE INTO voiture (id, detail, id_marque, modele, prix, matricule, image, created_at) VALUES
   (1,  'Essence, 5 portes, boîte manuelle, 2022',            1, 'Yaris',        35000000, '1234 TBA', 'Yaris.png',        '2026-10-01 09:00:00'),
   (2,  'Diesel, 4x4, double cabine, 2021',                   1, 'Hilux',       120000000, '2345 TBB', 'Hilux.png',        '2026-10-01 09:05:00'),
-  (3,  'Essence, 5 portes, boîte automatique, 2023',         2, '208',          48000000, '3456 TBC', '208.png',          '2026-10-01 09:10:00'),
+  (3,  'Essence, 5 portes, boîte automatique, 2023',         2, '208',          48000000, '3456 TBC', '208.jpeg',          '2026-10-01 09:10:00'),
   (4,  'Diesel, 5 portes, boîte manuelle, 2020',             3, 'Clio',         45000000, '4567 TBD', 'Clio.png',         '2026-10-01 09:15:00'),
-  (5,  'Diesel, SUV, 4x4, 2022',                             3, 'Duster',       78000000, '5678 TBE', 'Duster.png',       '2026-10-02 09:00:00'),
+  (5,  'Diesel, SUV, 4x4, 2022',                             3, 'Duster',       78000000, '5678 TBE', 'Duster.jpeg',       '2026-10-02 09:00:00'),
   (6,  'Essence, SUV, boîte automatique, 2023',              4, 'Tucson',       98000000, '6789 TBF', 'Tucson.png',       '2026-10-02 09:05:00'),
   (7,  'Essence, SUV compact, 2021',                         5, 'Qashqai',      72000000, '7890 TBG', 'Qashqai.png',      '2026-10-02 09:10:00'),
   (8,  'Diesel, SUV, boîte automatique, 2022',               6, 'Sportage',     95000000, '8901 TBH', 'Sportage.png',     '2026-10-02 09:15:00'),
   (9,  'Diesel, 4x4, 7 places, 2020',                        1, 'Land Cruiser', 210000000, '9012 TBI', 'Land Cruiser.png', '2026-10-03 09:00:00'),
-  (10, 'Diesel, SUV, boîte automatique, 2023',               2, '3008',         89000000, '0123 TBJ', '3008.png',         '2026-10-03 09:05:00');
+  (10, 'Diesel, SUV, boîte automatique, 2023',               2, '3008',         89000000, '0123 TBJ', '3008.jpeg',         '2026-10-03 09:05:00');
+
+sqlite3 app.sqlite "UPDATE voiture SET image='208.jpeg' WHERE id=3;"
+sqlite3 app.sqlite "UPDATE voiture SET image='Duster.jpeg' WHERE id=5;"
+sqlite3 app.sqlite "UPDATE voiture SET image='3008.jpeg' WHERE id=10;"
 
 -- ============ CLIENTS ============
 INSERT OR IGNORE INTO client (id, nom, prenom, telephone, email, adresse) VALUES

@@ -58,6 +58,20 @@ Flight::route('POST /manager/pricing/offer', [ManagerController::class, 'saveOff
 Flight::route('POST /manager/pricing/status', [ManagerController::class, 'setPricingActive']);
 Flight::route('GET /manager/reports', [ManagerController::class, 'reports']);
 Flight::route('GET /manager/history', [ManagerController::class, 'history']);
+Flight::map('notFound', function () {
+    $request = Flight::request();
+
+    $html = Flight::view()->fetch('errors/404', [
+        'base' => rtrim($request->base, '/'),
+        'url'  => $request->url,
+    ]);
+
+    Flight::response()
+        ->clearBody()
+        ->status(404)
+        ->write($html)
+        ->send();
+});
 
 // Page protégée d'exemple
 Flight::route('GET /home', function () {
