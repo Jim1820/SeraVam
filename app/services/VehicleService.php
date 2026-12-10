@@ -54,7 +54,7 @@ class VehicleService
         $total = (int)$count->fetchColumn();
 
         $query = $this->pdo->prepare(
-            'SELECT v.id, v.detail, v.modele, v.prix, v.matricule, m.nom AS marque
+            'SELECT v.id, v.detail, v.modele, v.prix, v.matricule, v.image, m.nom AS marque
              FROM voiture v
              JOIN marque m ON m.id_marque = v.id_marque
              JOIN status_vehicule sv ON sv.id = (
@@ -85,7 +85,7 @@ class VehicleService
     public function publicVehicle(int $id): ?array
     {
         $st = $this->pdo->prepare(
-            "SELECT v.id, v.detail, v.modele, v.prix, v.matricule, m.nom AS marque
+            "SELECT v.id, v.detail, v.modele, v.prix, v.matricule, v.image, m.nom AS marque
              FROM voiture v
              JOIN marque m ON m.id_marque = v.id_marque
              JOIN status_vehicule sv ON sv.id = (
