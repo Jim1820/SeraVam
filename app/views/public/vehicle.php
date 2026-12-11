@@ -46,10 +46,6 @@
             <div><small>Prix de vente</small><strong><?= e(number_format((float) $vehicle['prix'], 0, ',', ' ')) ?>
                 Ar</strong></div>
           </div>
-          <div class="ts-dfoot">
-            <p class="ts-phone">Pour une vente ou une location, contactez notre équipe.</p>
-            <a class="ts-btn" href="/login">Contacter un employé</a>
-          </div>
         </div>
       </article>
     </div>

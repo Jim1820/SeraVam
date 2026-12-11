@@ -42,6 +42,30 @@ class AuditService
     public function adminEntryDetails(array $actor, int $entryId): ?array
     {
         (new AuthorizationService($this->pdo))->requireRole($actor, 'admin');
+        return $this->entryDetails($entryId);
+    }
+
+    public function managerEntryDetails(array $actor, int $entryId): ?array
+    {
+        (new AuthorizationService($this->pdo))->requireRole($actor, 'gestionnaire');
+        if ($entryId < 1) {
+            return null;
+        }
+
+        $allowedEntry = $this->pdo->prepare(
+            "SELECT 1 FROM journal_actions
+             WHERE id = ? AND entite IN ('voiture', 'vente', 'location', 'paiement', 'tarif', 'offre', 'client')"
+        );
+        $allowedEntry->execute([$entryId]);
+        if (!$allowedEntry->fetchColumn()) {
+            return null;
+        }
+
+        return $this->entryDetails($entryId);
+    }
+
+    private function entryDetails(int $entryId): ?array
+    {
         if ($entryId < 1) {
             return null;
         }

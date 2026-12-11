@@ -1,5 +1,8 @@
 <div class="card"><div class="table-responsive">
-  <?php $isAdminHistory = ($user['role'] ?? '') === 'admin'; ?>
+  <?php
+    $canViewHistoryDetails = in_array($user['role'] ?? '', ['admin', 'gestionnaire'], true);
+    $historyDetailsPath = ($user['role'] ?? '') === 'admin' ? '/admin/history/' : '/manager/history/';
+  ?>
   <table class="table table-striped align-middle mb-0">
     <thead><tr><th>Date</th><th>Acteur</th><th>Action</th><th>Élément</th><th>Détails</th></tr></thead>
     <tbody>
@@ -10,9 +13,9 @@
         <td><?= e($entry['action']) ?></td>
         <td><?= e($entry['entite'] . ($entry['entite_id'] ? ' #' . $entry['entite_id'] : '')) ?></td>
         <td>
-          <?php if ($isAdminHistory): ?>
+          <?php if ($canViewHistoryDetails): ?>
             <button type="button" class="ts-btn ts-btn--secondary ts-btn--sm"
-                    data-history-detail data-detail-url="/admin/history/<?= e($entry['id']) ?>">
+                    data-history-detail data-detail-url="<?= e($historyDetailsPath . $entry['id']) ?>">
               Voir
             </button>
           <?php else: ?>
@@ -26,7 +29,7 @@
   </table>
 </div></div>
 
-<?php if ($isAdminHistory): ?>
+<?php if ($canViewHistoryDetails): ?>
 <dialog id="history-details-modal" class="ts-modal ts-modal--wide" aria-labelledby="history-details-title">
   <div class="ts-modal__head d-flex align-items-center justify-content-between">
     <h3 id="history-details-title" class="mb-0">Détails de l’historique</h3>
