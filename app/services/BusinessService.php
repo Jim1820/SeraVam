@@ -820,6 +820,185 @@ class BusinessService
         ];
     }
 
+    public function dashboardActivityStats(array $actor, array $filters = []): array
+    {
+        $role = $this->authorization->currentRole($actor);
+        if (!in_array($role, ['admin', 'gestionnaire'], true)) {
+            throw new DomainException('Ces statistiques sont réservées à l’administration et au gestionnaire.');
+        }
+
+        $today = date('Y-m-d');
+        $period = is_scalar($filters['periode'] ?? null) ? (string)$filters['periode'] : 'mois';
+        $start = '';
+        $end = '';
+        switch ($period) {
+            case 'aujourdhui':
+                $start = $end = $today;
+                break;
+            case '7jours':
+                $start = (new DateTimeImmutable($today))->modify('-6 days')->format('Y-m-d');
+                $end = $today;
+                break;
+            case '30jours':
+                $start = (new DateTimeImmutable($today))->modify('-29 days')->format('Y-m-d');
+                $end = $today;
+                break;
+            case 'annee':
+                $start = date('Y-01-01');
+                $end = $today;
+                break;
+            case 'tout':
+                break;
+            case 'personnalisee':
+                $start = is_scalar($filters['date_debut'] ?? null)
+                    ? trim((string)$filters['date_debut'])
+                    : '';
+                $end = is_scalar($filters['date_fin'] ?? null)
+                    ? trim((string)$filters['date_fin'])
+                    : '';
+                if ($start === '' && $end === '') {
+                    $start = date('Y-m-01');
+                    $end = $today;
+                }
+                break;
+            case 'mois':
+            default:
+                $period = 'mois';
+                $start = date('Y-m-01');
+                $end = $today;
+                break;
+        }
+
+        if (($start !== '' && !$this->validDate($start))
+            || ($end !== '' && !$this->validDate($end))
+            || ($start !== '' && $end !== '' && $end < $start)) {
+            throw new DomainException('La période choisie est invalide.');
+        }
+
+        $operations = "
+            SELECT date(v.date_vente) AS registered_on, v.statut,
+                   CASE WHEN v.statut = 'confirmee'
+                        THEN MAX(0, v.prix_vente - v.montant_remise) ELSE 0 END AS sales_revenue,
+                   0 AS rental_revenue, 'vente' AS operation_type
+            FROM vente v
+            UNION ALL
+            SELECT date(COALESCE(
+                       (SELECT j.created_at FROM journal_actions j
+                        WHERE j.entite = 'location' AND j.entite_id = l.id
+                          AND j.action = 'initialisation'
+                        ORDER BY j.id LIMIT 1),
+                       mv.date_mouvement,
+                       l.date_debut
+                   )) AS registered_on,
+                   l.statut, 0 AS sales_revenue,
+                   CASE WHEN l.statut IN ('confirmee', 'en_cours', 'terminee')
+                        THEN l.montant_total ELSE 0 END AS rental_revenue,
+                   'location' AS operation_type
+            FROM location l
+            LEFT JOIN mouvement_vehicule mv ON mv.id = l.id_mouvement
+        ";
+
+        $where = [];
+        $parameters = [];
+        if ($start !== '') {
+            $where[] = 'registered_on >= ?';
+            $parameters[] = $start;
+        }
+        if ($end !== '') {
+            $where[] = 'registered_on <= ?';
+            $parameters[] = $end;
+        }
+        $whereSql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
+
+        $summaryQuery = $this->pdo->prepare(
+            "SELECT COUNT(*) AS orders_in_period,
+                    COALESCE(SUM(CASE WHEN operation_type = 'vente' THEN 1 ELSE 0 END), 0) AS sales_in_period,
+                    COALESCE(SUM(CASE WHEN operation_type = 'location' THEN 1 ELSE 0 END), 0) AS rentals_in_period,
+                    COALESCE(SUM(CASE WHEN statut = 'en_attente' THEN 1 ELSE 0 END), 0) AS pending_orders,
+                    COALESCE(SUM(CASE WHEN operation_type = 'vente' AND statut = 'en_attente' THEN 1 ELSE 0 END), 0) AS pending_sales,
+                    COALESCE(SUM(CASE WHEN operation_type = 'location' AND statut = 'en_attente' THEN 1 ELSE 0 END), 0) AS pending_rentals,
+                    COALESCE(SUM(sales_revenue + rental_revenue), 0) AS revenue
+             FROM ({$operations}) operations{$whereSql}"
+        );
+        $summaryQuery->execute($parameters);
+        $summary = $summaryQuery->fetch(PDO::FETCH_ASSOC);
+        $todayQuery = $this->pdo->prepare(
+            "SELECT COUNT(*) FROM ({$operations}) operations WHERE registered_on = ?"
+        );
+        $todayQuery->execute([$today]);
+
+        $duration = null;
+        if ($start !== '' && $end !== '') {
+            $duration = (int)(new DateTimeImmutable($start))->diff(new DateTimeImmutable($end))->days;
+        }
+        $monthly = $duration === null || $duration > 62;
+        $bucketExpression = $monthly ? "substr(registered_on, 1, 7)" : 'registered_on';
+        $trendQuery = $this->pdo->prepare(
+            "SELECT {$bucketExpression} AS bucket,
+                    COALESCE(SUM(sales_revenue), 0) AS sales_revenue,
+                    COALESCE(SUM(rental_revenue), 0) AS rental_revenue,
+                    SUM(CASE WHEN operation_type = 'vente' THEN 1 ELSE 0 END) AS sales_count,
+                    SUM(CASE WHEN operation_type = 'location' THEN 1 ELSE 0 END) AS rentals_count
+             FROM ({$operations}) operations{$whereSql}
+             GROUP BY bucket ORDER BY bucket"
+        );
+        $trendQuery->execute($parameters);
+        $rows = $trendQuery->fetchAll(PDO::FETCH_ASSOC);
+
+        $series = [];
+        foreach ($rows as $row) {
+            $series[$row['bucket']] = [
+                'sales_revenue' => (float)$row['sales_revenue'],
+                'rental_revenue' => (float)$row['rental_revenue'],
+                'sales_count' => (int)$row['sales_count'],
+                'rentals_count' => (int)$row['rentals_count'],
+            ];
+        }
+
+        if ($start !== '' && $end !== '' && ($duration === null || $duration <= 3660)) {
+            $cursor = new DateTimeImmutable($monthly ? substr($start, 0, 7) . '-01' : $start);
+            $last = new DateTimeImmutable($monthly ? substr($end, 0, 7) . '-01' : $end);
+            $step = $monthly ? 'P1M' : 'P1D';
+            for (; $cursor <= $last; $cursor = $cursor->add(new DateInterval($step))) {
+                $bucket = $monthly ? $cursor->format('Y-m') : $cursor->format('Y-m-d');
+                if (!isset($series[$bucket])) {
+                    $series[$bucket] = [
+                        'sales_revenue' => 0.0,
+                        'rental_revenue' => 0.0,
+                        'sales_count' => 0,
+                        'rentals_count' => 0,
+                    ];
+                }
+            }
+            ksort($series);
+        }
+
+        $trend = [];
+        foreach ($series as $bucket => $values) {
+            $trend[] = array_merge($values, [
+                'label' => $monthly
+                    ? DateTimeImmutable::createFromFormat('!Y-m', $bucket)->format('m/Y')
+                    : DateTimeImmutable::createFromFormat('!Y-m-d', $bucket)->format('d/m'),
+            ]);
+        }
+
+        return [
+            'orders_today' => (int)$todayQuery->fetchColumn(),
+            'orders_in_period' => (int)$summary['orders_in_period'],
+            'sales_in_period' => (int)$summary['sales_in_period'],
+            'rentals_in_period' => (int)$summary['rentals_in_period'],
+            'pending_orders' => (int)$summary['pending_orders'],
+            'pending_sales_in_period' => (int)$summary['pending_sales'],
+            'pending_rentals_in_period' => (int)$summary['pending_rentals'],
+            'revenue' => (float)$summary['revenue'],
+            'period' => $period,
+            'period_start' => $start,
+            'period_end' => $end,
+            'trend' => $trend,
+            'trend_monthly' => $monthly,
+        ];
+    }
+
     private function clientsForSelect(): array
     {
         return $this->pdo->query('SELECT id, nom, prenom FROM client ORDER BY nom, prenom')

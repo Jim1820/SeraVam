@@ -4,9 +4,19 @@ class ManagerController
     public static function dashboard(): void
     {
         $user = require_role('gestionnaire');
+        $service = new BusinessService(Flight::db());
+        $filters = (array)Flight::request()->query->getData();
+        $flash = self::takeFlash();
+        try {
+            $activity = $service->dashboardActivityStats($user, $filters);
+        } catch (DomainException $error) {
+            $activity = $service->dashboardActivityStats($user);
+            $flash = ['type' => 'danger', 'message' => $error->getMessage()];
+        }
         Flight::render('manager/dashboard', [
             'user' => $user,
-            'stats' => (new BusinessService(Flight::db()))->reports($user),
+            'stats' => array_merge($service->reports($user), $activity),
+            'flash' => $flash,
         ]);
     }
 

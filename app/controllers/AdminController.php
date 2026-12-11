@@ -9,9 +9,18 @@ class AdminController
     public static function dashboard(): void
     {
         $user = require_role('admin');
+        $filters = (array)Flight::request()->query->getData();
+        $flash = null;
+        try {
+            $stats = self::service()->dashboardStats($user, $filters);
+        } catch (DomainException $error) {
+            $stats = self::service()->dashboardStats($user);
+            $flash = ['type' => 'danger', 'message' => $error->getMessage()];
+        }
         Flight::render('admin/dashboard', [
             'user' => $user,
-            'stats' => self::service()->dashboardStats($user),
+            'stats' => $stats,
+            'flash' => $flash,
         ]);
     }
 

@@ -10,16 +10,35 @@ class AdminService
         $this->audit = new AuditService($pdo);
     }
 
-    public function dashboardStats(array $actor): array
+    public function dashboardStats(array $actor, array $filters = []): array
     {
         $this->authorization->requireRole($actor, 'admin');
 
-        return [
+        $stats = [
             'users' => (int)$this->pdo->query('SELECT COUNT(*) FROM users')->fetchColumn(),
             'vehicles' => (int)$this->pdo->query('SELECT COUNT(*) FROM voiture')->fetchColumn(),
             'rentals' => (int)$this->pdo->query('SELECT COUNT(*) FROM location')->fetchColumn(),
             'sales' => (int)$this->pdo->query('SELECT COUNT(*) FROM vente')->fetchColumn(),
+            'confirmed_sales' => (int)$this->pdo->query(
+                "SELECT COUNT(*) FROM vente WHERE statut = 'confirmee'"
+            )->fetchColumn(),
+            'pending_sales' => (int)$this->pdo->query(
+                "SELECT COUNT(*) FROM vente WHERE statut = 'en_attente'"
+            )->fetchColumn(),
+            'sales_revenue' => (float)$this->pdo->query(
+                "SELECT COALESCE(SUM(prix_vente - montant_remise), 0)
+                 FROM vente WHERE statut = 'confirmee'"
+            )->fetchColumn(),
+            'sales_payments' => (float)$this->pdo->query(
+                "SELECT COALESCE(SUM(montant), 0)
+                 FROM paiement WHERE id_vente IS NOT NULL AND statut = 'paye'"
+            )->fetchColumn(),
         ];
+
+        return array_merge(
+            $stats,
+            (new BusinessService($this->pdo))->dashboardActivityStats($actor, $filters)
+        );
     }
 
     public function usersAndRoles(array $actor, array $filters = []): array
