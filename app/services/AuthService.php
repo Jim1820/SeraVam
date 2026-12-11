@@ -10,14 +10,54 @@ class AuthService
     public function __construct(private PDO $pdo, private UserRepository $users, private array $config)
     {
         $this->limiter = new RateLimiter($pdo, $config['max_attempts'], $config['attempt_window']);
-        $this->tokens  = new TokenService($pdo);
-        $this->mailer  = new Mailer($config);
+        $this->tokens = new TokenService($pdo);
+        $this->mailer = new Mailer($config);
+    }
+    public function register(array $values, $plainPassword): int
+    {
+        $hash = password_hash((string) $plainPassword, PASSWORD_DEFAULT);
+        $id = (int) $this->users->create(
+            $values['nom'],
+            $values['prenom'],
+            $values['email'],
+            $hash,
+            $values['telephone']
+        );
+        $this->sendVerification($id, $values['email']);
+        return $id;
     }
 
-    public function register(array $values, string $password): int
+    /** @return bool true si le mail a été envoyé */
+    private function sendVerification(int $userId, string $email): bool
     {
-        $hash = password_hash($password, PASSWORD_DEFAULT); // bcrypt/argon2 selon PHP, sel inclus
-        return $this->users->create($values, $hash);
+        $token = $this->tokens->issue($userId, 'verify_email', 24 * 3600);
+        return $this->mailer->verify($email, $token);
+    }
+
+    /** @return string 'ok' | 'invalid' | 'expired' | 'used' */
+    public function verifyEmail(string $token): string
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/', $token))
+            return 'invalid';
+        $r = $this->tokens->inspect($token, 'verify_email');
+        if ($r['status'] !== 'ok')
+            return $r['status'];
+        if (!$this->tokens->consume($r['id']))
+            return 'used';
+        $this->users->markEmailVerified($r['user_id']);
+        return 'ok';
+    }
+
+    /** Neutre : ne révèle jamais si l'e-mail existe. */
+    public function resendVerification(string $email, string $ip): void
+    {
+        if ($this->limiter->tooMany('verify', $email, $ip))
+            return;
+        $this->limiter->hit('verify', $email, $ip);
+        $u = $this->users->findByEmail($email);
+        if ($u && empty($u['email_verified_at'])) {
+            $this->sendVerification((int) $u['id'], $u['email']);
+        }
     }
 
     /** @return array{ok:bool,error:string,user:?array} */
@@ -37,12 +77,12 @@ class AuthService
             return $fail('E-mail ou mot de passe incorrect.'); // message volontairement identique
         }
 
-        if (!(bool)$user['is_active']) {
+        if (!(bool) $user['is_active']) {
             return $fail('Votre compte est en attente d’activation par un administrateur.');
         }
 
         if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
-            $this->users->updatePassword((int)$user['id'], password_hash($password, PASSWORD_DEFAULT));
+            $this->users->updatePassword((int) $user['id'], password_hash($password, PASSWORD_DEFAULT));
         }
         $this->limiter->clear('login', $email);
         return ['ok' => true, 'error' => '', 'user' => $user];
@@ -51,11 +91,13 @@ class AuthService
     /** Retourne false si la limite est atteinte. La réponse à l'utilisateur reste neutre dans tous les cas. */
     public function requestReset(string $email, string $ip): bool
     {
-        if ($this->limiter->tooMany('forgot', $email, $ip)) { return false; }
+        if ($this->limiter->tooMany('forgot', $email, $ip)) {
+            return false;
+        }
         $this->limiter->hit('forgot', $email, $ip);
         $u = $this->users->findByEmail($email);
         if ($u) {
-            $token = $this->tokens->issue((int)$u['id'], 'reset_password', $this->config['reset_ttl']);
+            $token = $this->tokens->issue((int) $u['id'], 'reset_password', $this->config['reset_ttl']);
             $this->mailer->reset($u['email'], $token);
         }
         return true;
@@ -71,13 +113,19 @@ class AuthService
     {
         $r = $this->tokens->inspect($token, 'reset_password');
         if ($r['status'] !== 'ok') {
-            return ['ok' => false, 'message' => $r['status'] === 'expired'
-                ? 'Ce lien a expiré. Refaites une demande.' : 'Lien invalide ou déjà utilisé.'];
+            return [
+                'ok' => false,
+                'message' => $r['status'] === 'expired'
+                    ? 'Ce lien a expiré. Refaites une demande.' : 'Lien invalide ou déjà utilisé.'
+            ];
         }
         $this->users->updatePassword($r['user_id'], password_hash($newPassword, PASSWORD_DEFAULT));
         $this->tokens->consume($r['id']);
         return ['ok' => true, 'message' => 'Mot de passe modifié. Vous pouvez vous connecter.'];
     }
 
-    public function purge(): void { $this->limiter->purgeOld(); }
+    public function purge(): void
+    {
+        $this->limiter->purgeOld();
+    }
 }

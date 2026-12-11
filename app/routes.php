@@ -59,6 +59,12 @@ Flight::route('POST /manager/pricing/status', [ManagerController::class, 'setPri
 Flight::route('GET /manager/reports', [ManagerController::class, 'reports']);
 Flight::route('GET /manager/history', [ManagerController::class, 'history']);
 Flight::route('GET /manager/history/@id', [ManagerController::class, 'historyEntryDetails']);
+Flight::route('GET /profile',           ['AuthController', 'getProfile']);
+Flight::route('POST /profile',          ['AuthController', 'postProfile']);
+Flight::route('POST /profile/password', ['AuthController', 'postPassword']);
+Flight::route('GET /verify-email', ['AuthController', 'getVerify']);
+Flight::route('POST /resend-verification', ['AuthController', 'postResend']);
+
 Flight::map('notFound', function () {
     $request = Flight::request();
 
