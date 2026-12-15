@@ -217,7 +217,7 @@ final class LocationModel extends BaseModel
             ->execute([$newEnd, $base - $discount, $discount, $r['id']]);
     }
 
-    private function byId(int $id): array
+    public function byId(int $id): array
     {
         $q = $this->pdo->prepare('SELECT * FROM location WHERE id = ?');
         $q->execute([$id]);

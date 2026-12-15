@@ -67,7 +67,7 @@ class EmployeeController
         $data = (array) Flight::request()->data->getData();
         $requestId = trim((string) ($data['request_id'] ?? ''));
         $route = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-        $idempotency = new IdempotencyService(Flight::db());
+        $idempotency = new IdempotencyModel(Flight::db());
         if ($requestId !== '' && $idempotency->alreadyUsed($requestId, (int) $user['id'], $route)) {
             self::flash('success', 'Cette action a déjà été enregistrée.');
             return;

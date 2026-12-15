@@ -135,7 +135,7 @@ final class VenteModel extends BaseModel
         });
     }
 
-    private function byId(int $id): array
+    public function byId(int $id): array
     {
         $q = $this->pdo->prepare('SELECT * FROM vente WHERE id = ?');
         $q->execute([$id]);

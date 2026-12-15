@@ -30,9 +30,9 @@ INSERT OR IGNORE INTO voiture (id, detail, id_marque, modele, prix, matricule, i
   (9,  'Diesel, 4x4, 7 places, 2020',                        1, 'Land Cruiser', 210000000, '9012 TBI', 'Land Cruiser.png', '2026-10-03 09:00:00'),
   (10, 'Diesel, SUV, boîte automatique, 2023',               2, '3008',         89000000, '0123 TBJ', '3008.jpeg',         '2026-10-03 09:05:00');
 
-sqlite3 app.sqlite "UPDATE voiture SET image='208.jpeg' WHERE id=3;"
-sqlite3 app.sqlite "UPDATE voiture SET image='Duster.jpeg' WHERE id=5;"
-sqlite3 app.sqlite "UPDATE voiture SET image='3008.jpeg' WHERE id=10;"
+UPDATE voiture SET image = '208.jpeg' WHERE id = 3;
+UPDATE voiture SET image = 'Duster.jpeg' WHERE id = 5;
+UPDATE voiture SET image = '3008.jpeg' WHERE id = 10;
 
 -- ============ CLIENTS ============
 INSERT OR IGNORE INTO client (id, nom, prenom, telephone, email, adresse) VALUES

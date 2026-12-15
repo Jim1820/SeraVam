@@ -197,6 +197,19 @@ CREATE TABLE IF NOT EXISTS journal_actions (
 CREATE INDEX IF NOT EXISTS idx_journal_created ON journal_actions (created_at);
 CREATE INDEX IF NOT EXISTS idx_journal_entity ON journal_actions (entite, entite_id);
 
+-- Historique dédié des changements de statut des ventes et locations
+CREATE TABLE IF NOT EXISTS operation_status_history (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  operation_type TEXT NOT NULL CHECK (operation_type IN ('vente', 'location')),
+  operation_id   INTEGER NOT NULL,
+  old_status     TEXT,
+  new_status     TEXT NOT NULL,
+  id_user        INTEGER REFERENCES users(id),
+  created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_status_history_operation
+  ON operation_status_history (operation_type, operation_id, created_at);
+
 -- ============ DONNÉES DE BASE ============
 
 INSERT OR IGNORE INTO role (libelle) VALUES ('admin'), ('gestionnaire'), ('vendeur');
@@ -213,3 +226,11 @@ WHERE libelle = 'location'
       AND t.libelle = 'Tarif journalier standard'
       AND t.date_debut = '2020-01-01'
   );
+
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+  request_id TEXT NOT NULL,
+  id_user    INTEGER NOT NULL,
+  route      TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (request_id, id_user, route)
+);

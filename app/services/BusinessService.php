@@ -957,27 +957,7 @@ class BusinessService
         }
     }
 
-    private function saleById(int $id): array
-    {
-        $st = $this->pdo->prepare('SELECT * FROM vente WHERE id = ?');
-        $st->execute([$id]);
-        $row = $st->fetch(PDO::FETCH_ASSOC);
-        if (!$row) {
-            throw new DomainException('Vente introuvable.');
-        }
-        return $row;
-    }
 
-    private function rentalById(int $id): array
-    {
-        $st = $this->pdo->prepare('SELECT * FROM location WHERE id = ?');
-        $st->execute([$id]);
-        $row = $st->fetch(PDO::FETCH_ASSOC);
-        if (!$row) {
-            throw new DomainException('Location introuvable.');
-        }
-        return $row;
-    }
 
     private function serviceId(string $service): int
     {
@@ -1077,4 +1057,15 @@ class BusinessService
         $range = $this->dateRangeSql($column, $start, $end);
         return (float)$this->pdo->query($sql . $range)->fetchColumn();
     }
+
+
+    private function saleById(int $id): array
+{
+    return (new VenteModel($this->pdo))->byId($id);
+}
+
+private function rentalById(int $id): array
+{
+    return (new LocationModel($this->pdo))->byId($id);
+}
 }
