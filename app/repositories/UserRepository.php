@@ -129,4 +129,27 @@ class UserRepository
     {
         $this->pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([$hash, $id]);
     }
+
+    public function findPreferences(int $id): array
+    {
+        $st = $this->pdo->prepare(
+            'SELECT language, notifications_enabled FROM user_preferences WHERE id_user = ?'
+        );
+        $st->execute([$id]);
+        $preferences = $st->fetch(PDO::FETCH_ASSOC);
+        return $preferences ?: ['language' => 'fr', 'notifications_enabled' => 1];
+    }
+
+    public function savePreferences(int $id, string $language, bool $notifications): void
+    {
+        $st = $this->pdo->prepare(
+            'INSERT INTO user_preferences (id_user, language, notifications_enabled, updated_at)
+             VALUES (?, ?, ?, datetime(\'now\'))
+             ON CONFLICT(id_user) DO UPDATE SET
+                 language = excluded.language,
+                 notifications_enabled = excluded.notifications_enabled,
+                 updated_at = datetime(\'now\')'
+        );
+        $st->execute([$id, $language, $notifications ? 1 : 0]);
+    }
 }

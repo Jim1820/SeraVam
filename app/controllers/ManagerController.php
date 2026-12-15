@@ -15,7 +15,11 @@ class ManagerController
         }
         Flight::render('manager/dashboard', [
             'user' => $user,
-            'stats' => array_merge($service->reports($user), $activity),
+            'stats' => array_merge(
+                $service->reports($user),
+                $activity,
+                ['alerts' => $service->dashboardAlerts($user)]
+            ),
             'flash' => $flash,
         ]);
     }
@@ -24,10 +28,12 @@ class ManagerController
     {
         $user = require_role('gestionnaire');
         $service = new VehicleService(Flight::db());
+        $filters = (array)Flight::request()->query->getData();
         Flight::render('manager/vehicles', [
             'user' => $user,
-            'vehicles' => $service->managerVehicles($user),
+            'vehicles' => $service->managerVehicles($user, $filters),
             'statuses' => $service->managerStatuses(),
+            'filters' => ['status' => trim((string)($filters['status'] ?? ''))],
             'flash' => self::takeFlash(),
         ]);
     }
@@ -66,6 +72,7 @@ class ManagerController
             'sale' => $sale,
             'clients' => $service->managerClients($user),
             'payments' => $service->paymentsForSale($user, (int)$sale['id']),
+            'statusHistory' => $service->statusHistory($user, 'vente', (int)$sale['id']),
             'flash' => self::takeFlash(),
         ]);
     }
@@ -74,9 +81,11 @@ class ManagerController
     {
         $user = require_role('gestionnaire');
         $service = new BusinessService(Flight::db());
+        $filters = (array)Flight::request()->query->getData();
         Flight::render('manager/rentals', [
             'user' => $user,
-            'rentals' => $service->rentals($user),
+            'rentals' => $service->rentals($user, $filters),
+            'filters' => ['overdue' => ($filters['overdue'] ?? '') === '1'],
             'flash' => self::takeFlash(),
         ]);
     }
@@ -103,6 +112,7 @@ class ManagerController
             'user' => $user,
             'rental' => $rental,
             'clients' => $service->managerClients($user),
+            'statusHistory' => $service->statusHistory($user, 'location', (int)$rental['id']),
             'flash' => self::takeFlash(),
         ]);
     }
@@ -317,11 +327,19 @@ class ManagerController
     {
         $user = require_role('gestionnaire');
         $data = (array)Flight::request()->data->getData();
+        $requestId = trim((string)($data['request_id'] ?? ''));
+        $idempotency = new IdempotencyService(Flight::db());
+        if ($requestId !== '' && $idempotency->alreadyUsed($requestId, (int)$user['id'], $path)) {
+            self::flash('success', 'Cette action a déjà été enregistrée.');
+            Flight::redirect($path);
+            return;
+        }
         if (!Csrf::check($data['_csrf'] ?? null)) {
             self::flash('danger', 'Session expirée. Rechargez la page puis réessayez.');
         } else {
             try {
                 $action($user, $data);
+                $idempotency->record($requestId, (int)$user['id'], $path);
             } catch (DomainException $error) {
                 self::flash('danger', $error->getMessage());
             }

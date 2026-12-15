@@ -35,6 +35,26 @@
         <span class="md-info-kicker">Traitement</span>
         <p class="mb-0 mt-2 text-muted">La vente ne peut être confirmée qu’après le règlement intégral. Une vente avec paiement reçu doit être remboursée avant annulation.</p>
       </div>
+      <div class="card mt-4">
+        <div class="card-header">Historique des statuts</div>
+        <div class="card-body">
+          <?php if ($statusHistory): ?>
+            <ol class="mb-0 ps-3">
+              <?php foreach ($statusHistory as $change): ?>
+                <li class="mb-3">
+                  <strong><?= e($change['old_status'] ?: 'Création') ?> → <?= e($change['new_status']) ?></strong>
+                  <small class="d-block text-muted">
+                    <?= e($change['created_at']) ?> ·
+                    <?= e(trim(($change['prenom'] ?? '') . ' ' . ($change['nom'] ?? '')) ?: 'Système') ?>
+                  </small>
+                </li>
+              <?php endforeach; ?>
+            </ol>
+          <?php else: ?>
+            <p class="mb-0 text-muted">Aucun changement de statut enregistré.</p>
+          <?php endif; ?>
+        </div>
+      </div>
     </section>
 
     <section class="col-lg-5">

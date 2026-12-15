@@ -11,6 +11,7 @@
 <?php include __DIR__ . '/../partials/role_nav.php'; ?>
 <main class="container py-4">
   <h1 class="h3 mb-4">Tableau de bord gestionnaire</h1>
+  <?php $alerts = $stats['alerts'] ?? []; include __DIR__ . '/../partials/dashboard_alerts.php'; ?>
   <?php include __DIR__ . '/../partials/dashboard_analytics.php'; ?>
   <div class="row g-3 mb-4">
     <div class="col-md-6"><div class="card h-100"><div class="card-body">

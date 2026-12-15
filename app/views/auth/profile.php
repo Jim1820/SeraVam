@@ -7,7 +7,7 @@ $roleLabel  = $roleLabels[$profile['role_nom']] ?? ucfirst($profile['role_nom'])
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mon profil · Tsara Motors</title>
+  <title><?= e(t('profile.title')) ?> · Tsara Motors</title>
   <link rel="stylesheet" href="/css/madadrive.css">
 </head>
 <body class="ts-body">
@@ -39,7 +39,7 @@ $roleLabel  = $roleLabels[$profile['role_nom']] ?? ucfirst($profile['role_nom'])
             <div class="ts-spec"><small>Membre depuis</small><b><?= e(substr((string)$profile['created_at'], 0, 10)) ?></b></div>
           </div>
 
-          <h2 class="ts-label" style="margin-top:1.5rem">Modifier mes informations</h2>
+          <h2 class="ts-label" style="margin-top:1.5rem"><?= e(t('profile.edit')) ?></h2>
           <form method="post" action="/profile" class="ts-formgrid">
             <?= Csrf::field() ?>
             <label class="ts-field">
@@ -60,7 +60,7 @@ $roleLabel  = $roleLabels[$profile['role_nom']] ?? ucfirst($profile['role_nom'])
             <div class="ts-span2"><button class="ts-btn" type="submit">Enregistrer</button></div>
           </form>
 
-          <h2 class="ts-label" style="margin-top:1.5rem">Changer mon mot de passe</h2>
+          <h2 class="ts-label" style="margin-top:1.5rem"><?= e(t('profile.password')) ?></h2>
           <form method="post" action="/profile/password" class="ts-formgrid">
             <?= Csrf::field() ?>
             <label class="ts-field ts-span2">
@@ -83,6 +83,30 @@ $roleLabel  = $roleLabels[$profile['role_nom']] ?? ucfirst($profile['role_nom'])
               <span class="ts-feedback"><?= e($pwErrors['confirm_password'] ?? '') ?></span>
             </label>
             <div class="ts-span2"><button class="ts-btn" type="submit">Modifier le mot de passe</button></div>
+          </form>
+
+          <h2 class="ts-label" style="margin-top:1.5rem"><?= e(t('profile.language')) ?> / <?= e(t('profile.notifications')) ?></h2>
+          <form method="post" action="/profile" class="ts-formgrid">
+            <?= Csrf::field() ?>
+            <input type="hidden" name="nom" value="<?= e($profile['nom']) ?>">
+            <input type="hidden" name="prenom" value="<?= e($profile['prenom']) ?>">
+            <input type="hidden" name="telephone" value="<?= e($profile['telephone'] ?? '') ?>">
+            <label class="ts-field">
+              <span class="ts-label"><?= e(t('profile.language')) ?></span>
+              <select class="ts-select" name="language">
+                <option value="fr" <?= $preferences['language'] === 'fr' ? 'selected' : '' ?>>Français</option>
+                <option value="mg" <?= $preferences['language'] === 'mg' ? 'selected' : '' ?>>Malagasy</option>
+              </select>
+            </label>
+            <label class="ts-field">
+              <span class="ts-label"><?= e(t('profile.notifications')) ?></span>
+              <select class="ts-select" name="notifications_enabled">
+                <option value="1" <?= (int)$preferences['notifications_enabled'] === 1 ? 'selected' : '' ?>>Activées</option>
+                <option value="0" <?= (int)$preferences['notifications_enabled'] === 0 ? 'selected' : '' ?>>Désactivées</option>
+              </select>
+              <span class="ts-help"><?= e(t('profile.notifications_help')) ?></span>
+            </label>
+            <div class="ts-span2"><button class="ts-btn" type="submit"><?= e(t('profile.save')) ?></button></div>
           </form>
         </div>
       </article>

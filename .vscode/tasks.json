@@ -1,0 +1,404 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Repair AdminService structure",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"repair_admin_service.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Repair AdminService structure 2",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"repair_admin_service.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Repair AdminService structure 3",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"repair_admin_service.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Refresh Composer autoload",
+			"type": "shell",
+			"command": "composer",
+			"args": [
+				"dump-autoload"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Check repaired PHP files",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"-l",
+				"app/services/AdminService.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Check Validator and AuthController",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"-l",
+				"app/controllers/AuthController.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run seed SQL",
+			"type": "shell",
+			"command": "sqlite3",
+			"args": [
+				"database/app.sqlite",
+				".read database/seed.sql"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Verify Validator login method",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"-r",
+				"require 'vendor/autoload.php'; echo method_exists('Validator','validateLogin') ? 'OK' : 'MISSING';"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Verify Validator login method 2",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"-r",
+				"require \"vendor/autoload.php\"; echo method_exists(\"Validator\",\"validateLogin\") ? \"OK\" : \"MISSING\";"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Verify Validator login method 3",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"verify_validator.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Verify seed password hash",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"verify_seed_password.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Check BusinessService syntax",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"-l",
+				"app/services/BusinessService.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Start PHP development server",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"-S",
+				"localhost:8000",
+				"-t",
+				"public",
+				"public/index.php"
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Check public HTTP routes",
+			"type": "shell",
+			"command": "curl",
+			"args": [
+				"-sS",
+				"-o",
+				"NUL",
+				"-w",
+				"GET / -> %{http_code}\\n",
+				"http://localhost:8000/"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Check public HTTP routes 2",
+			"type": "shell",
+			"command": "curl.exe",
+			"args": [
+				"-sS",
+				"-o",
+				"NUL",
+				"-w",
+				"GET / -> %{http_code}\\n",
+				"http://localhost:8000/"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Check PHP curl extension",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"-r",
+				"echo extension_loaded('curl') ? 'curl yes' : 'curl no';"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Check PHP curl extension 2",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"check_curl.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run HTTP route smoke test",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"test_http_routes.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run HTTP action smoke test",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"test_http_actions.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run action test with failure details",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"test_http_actions.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run action smoke test 2",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"test_http_actions.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run action smoke test 3",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"test_http_actions.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run HTTP route smoke test 2",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"test_http_routes.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run complete HTTP action test",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"test_http_actions.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run extra HTTP route tests",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"test_http_extra.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run extra HTTP tests with details",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"test_http_extra.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run extra HTTP tests 2",
+			"type": "shell",
+			"command": "php",
+			"args": [
+				"test_http_extra.php"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Stop PHP development server",
+			"type": "shell",
+			"command": "powershell.exe",
+			"args": [
+				"-NoProfile",
+				"-Command",
+				"Get-NetTCPConnection -LocalPort 8000 -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Find PHP server process",
+			"type": "shell",
+			"command": "Get-NetTCPConnection",
+			"args": [
+				"-LocalPort",
+				"8000",
+				"-ErrorAction",
+				"SilentlyContinue"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Stop PHP server by PID",
+			"type": "shell",
+			"command": "Stop-Process",
+			"args": [
+				"-Id",
+				"16772",
+				"-Force"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Verify PHP server stopped",
+			"type": "shell",
+			"command": "Get-NetTCPConnection",
+			"args": [
+				"-LocalPort",
+				"8000",
+				"-ErrorAction",
+				"SilentlyContinue"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Stop PHP server by PID 7996",
+			"type": "shell",
+			"command": "Stop-Process",
+			"args": [
+				"-Id",
+				"7996",
+				"-Force"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Verify PHP server stopped 2",
+			"type": "shell",
+			"command": "Get-NetTCPConnection",
+			"args": [
+				"-LocalPort",
+				"8000",
+				"-ErrorAction",
+				"SilentlyContinue"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}
