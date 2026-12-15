@@ -46,7 +46,7 @@ class EmployeeController
     public static function createSale(): void
     {
         self::run(function (BusinessService $service, array $user, array $data): void {
-            $service->createSale($user, $data);
+            (new VenteModel(Flight::db()))->create($user, $data);
             self::flash('success', 'La vente a été créée en attente de validation.');
         });
         Flight::redirect('/employee/sales/new');
@@ -55,7 +55,7 @@ class EmployeeController
     public static function createRental(): void
     {
         self::run(function (BusinessService $service, array $user, array $data): void {
-            $service->createRental($user, $data);
+            (new LocationModel(Flight::db()))->create($user, $data);
             self::flash('success', 'La location a été créée en attente de validation.');
         });
         Flight::redirect('/employee/rentals/new');
@@ -64,7 +64,14 @@ class EmployeeController
     private static function run(callable $action): void
     {
         $user = require_role('vendeur');
-        $data = (array)Flight::request()->data->getData();
+        $data = (array) Flight::request()->data->getData();
+        $requestId = trim((string) ($data['request_id'] ?? ''));
+        $route = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        $idempotency = new IdempotencyService(Flight::db());
+        if ($requestId !== '' && $idempotency->alreadyUsed($requestId, (int) $user['id'], $route)) {
+            self::flash('success', 'Cette action a déjà été enregistrée.');
+            return;
+        }
         if (!Csrf::check($data['_csrf'] ?? null)) {
             self::flash('danger', 'Session expirée. Rechargez la page puis réessayez.');
             return;
@@ -72,6 +79,7 @@ class EmployeeController
 
         try {
             $action(new BusinessService(Flight::db()), $user, $data);
+            $idempotency->record($requestId, (int) $user['id'], $route);
         } catch (DomainException $error) {
             self::flash('danger', $error->getMessage());
         }
