@@ -18,7 +18,7 @@ if ($role === 'admin') {
   ];
 } elseif ($role === 'gestionnaire') {
   $groups = [
-    'Pilotage' => [['/manager', 'Tableau de bord', 'grid'], ['/manager/reports', 'Rapports', 'chart']],
+    'Pilotage' => [['/manager', 'Tableau de bord', 'grid'], ['/manager/reports', 'Rapports', 'car']],
     'Exploitation' => [['/manager/vehicles', 'Parc véhicules', 'car'], ['/manager/rentals', 'Locations', 'calendar']],
     'Commercial' => [['/manager/sales', 'Ventes', 'bag'], ['/manager/pricing', 'Tarifs & offres', 'percent']],
     'Référence' => [['/manager/history', 'Historique', 'clock'], ['/', 'Catalogue public', 'globe']],
@@ -140,7 +140,6 @@ $initials = strtoupper(substr($user['prenom'] ?? '', 0, 1) . substr($user['nom']
         </div>
         <a href="/profile" <?= $currentPath === '/profile' ? ' aria-current="page"' : '' ?>>Mon profil</a>
         <a href="/">Voir le catalogue public</a>
-        <a href="/profile">Mon profil</a>
         <form method="post" action="/logout">
           <?= Csrf::field() ?>
           <button type="submit">Se déconnecter</button>

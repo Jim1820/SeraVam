@@ -47,15 +47,14 @@
 
   <div class="card"><div class="table-responsive">
     <table class="table table-striped align-middle mb-0">
-      <thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Élément</th><th>Détails</th></tr></thead>
+      <thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Élément</th>></tr></thead>
       <tbody>
       <?php foreach ($entries as $entry): ?>
         <tr>
           <td><?= e($entry['created_at']) ?></td>
           <td><?= e(trim(($entry['prenom'] ?? '') . ' ' . ($entry['nom'] ?? '')) ?: 'Système') ?><small class="d-block text-muted"><?= e($entry['email'] ?? '') ?></small></td>
           <td><?= e($entry['action']) ?></td>
-          <td><?= e($entry['entite'] . ($entry['entite_id'] ? ' #' . $entry['entite_id'] : '')) ?></td>
-          <td><code class="small"><?= e($entry['details'] ?? '—') ?></code></td>
+          <td><?= e($entry['entite'] . ($entry['entite_id'] ? ' ' . $entry['entite_id'] : '')) ?></td>
         </tr>
       <?php endforeach; ?>
       <?php if (!$entries): ?><tr><td colspan="5" class="text-center text-muted py-4">Aucune action ne correspond aux filtres.</td></tr><?php endif; ?>

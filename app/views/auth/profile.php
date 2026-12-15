@@ -65,22 +65,70 @@ $roleLabel  = $roleLabels[$profile['role_nom']] ?? ucfirst($profile['role_nom'])
             <?= Csrf::field() ?>
             <label class="ts-field ts-span2">
               <span class="ts-label">Mot de passe actuel</span>
-              <input type="password" name="current_password" autocomplete="current-password" required
-                     class="ts-input <?= cls_invalid($pwErrors, 'current_password') ?>">
-              <span class="ts-feedback"><?= e($pwErrors['current_password'] ?? '') ?></span>
+              <span class="ts-password-field <?= !empty($pwErrors['current_password']) ? 'is-invalid' : '' ?>">
+                <span class="ts-password-control">
+                  <input id="currentPassword" type="password" name="current_password" autocomplete="current-password" required
+                         class="ts-input <?= cls_invalid($pwErrors, 'current_password') ?>">
+                  <button class="ts-password-toggle" type="button" aria-label="Afficher le mot de passe actuel"
+                    aria-controls="currentPassword" aria-pressed="false" data-password-toggle
+                    data-show-label="Afficher le mot de passe actuel" data-hide-label="Masquer le mot de passe actuel">
+                    <svg class="ts-password-toggle__show" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    <svg class="ts-password-toggle__hide" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                      <path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.8 15.8 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4.1-.8" />
+                    </svg>
+                  </button>
+                </span>
+                <span class="ts-feedback"><?= e($pwErrors['current_password'] ?? '') ?></span>
+              </span>
             </label>
             <label class="ts-field">
               <span class="ts-label">Nouveau mot de passe</span>
-              <input type="password" name="new_password" autocomplete="new-password" required minlength="10"
-                     class="ts-input <?= cls_invalid($pwErrors, 'new_password') ?>">
-              <span class="ts-help">10 caractères min., avec majuscule, minuscule et chiffre.</span>
-              <span class="ts-feedback"><?= e($pwErrors['new_password'] ?? '') ?></span>
+              <span class="ts-password-field <?= !empty($pwErrors['new_password']) ? 'is-invalid' : '' ?>">
+                <span class="ts-password-control">
+                  <input id="newPassword" type="password" name="new_password" autocomplete="new-password" required minlength="10"
+                         class="ts-input <?= cls_invalid($pwErrors, 'new_password') ?>">
+                  <button class="ts-password-toggle" type="button" aria-label="Afficher le nouveau mot de passe"
+                    aria-controls="newPassword" aria-pressed="false" data-password-toggle
+                    data-show-label="Afficher le nouveau mot de passe" data-hide-label="Masquer le nouveau mot de passe">
+                    <svg class="ts-password-toggle__show" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    <svg class="ts-password-toggle__hide" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                      <path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.8 15.8 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4.1-.8" />
+                    </svg>
+                  </button>
+                </span>
+                <span class="ts-help">10 caractères min., avec majuscule, minuscule et chiffre.</span>
+                <span class="ts-feedback"><?= e($pwErrors['new_password'] ?? '') ?></span>
+              </span>
             </label>
             <label class="ts-field">
               <span class="ts-label">Confirmation</span>
-              <input type="password" name="confirm_password" autocomplete="new-password" required
-                     class="ts-input <?= cls_invalid($pwErrors, 'confirm_password') ?>">
-              <span class="ts-feedback"><?= e($pwErrors['confirm_password'] ?? '') ?></span>
+              <span class="ts-password-field <?= !empty($pwErrors['confirm_password']) ? 'is-invalid' : '' ?>">
+                <span class="ts-password-control">
+                  <input id="confirmPassword" type="password" name="confirm_password" autocomplete="new-password" required
+                         class="ts-input <?= cls_invalid($pwErrors, 'confirm_password') ?>">
+                  <button class="ts-password-toggle" type="button" aria-label="Afficher la confirmation du mot de passe"
+                    aria-controls="confirmPassword" aria-pressed="false" data-password-toggle
+                    data-show-label="Afficher la confirmation du mot de passe" data-hide-label="Masquer la confirmation du mot de passe">
+                    <svg class="ts-password-toggle__show" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    <svg class="ts-password-toggle__hide" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                      <path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.8 15.8 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4.1-.8" />
+                    </svg>
+                  </button>
+                </span>
+                <span class="ts-feedback"><?= e($pwErrors['confirm_password'] ?? '') ?></span>
+              </span>
             </label>
             <div class="ts-span2"><button class="ts-btn" type="submit">Modifier le mot de passe</button></div>
           </form>
@@ -113,5 +161,6 @@ $roleLabel  = $roleLabels[$profile['role_nom']] ?? ucfirst($profile['role_nom'])
     </div>
   </main>
   <?php include __DIR__ . '/../partials/public_footer.php'; ?>
+  <script src="/js/password-toggle.js" defer></script>
 </body>
 </html>
