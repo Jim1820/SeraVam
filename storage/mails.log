@@ -1,0 +1,8 @@
+[2026-12-08T02:52:03+00:00] To: fanevaratovoniaina@gmail.com
+Subject: Confirmez votre adresse e-mail
+Bonjour Faneva,
+
+Confirmez votre adresse en cliquant ici (valable 24 h) :
+http://localhost:8000/verify-email?token=22374b64a7c6ed0b08fa9af09ad5c6f91846753fc2d574a71b1d6a4f31ec436f
+
+---

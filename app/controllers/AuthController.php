@@ -93,8 +93,11 @@ class AuthController
             Flight::redirect('/login');
             return;
         }
+        $preferences = self::usersvc()->getPreferences($uid);
+        $_SESSION['language'] = $preferences['language'];
         Flight::render('auth/profile', array_merge([
             'profile' => $profile,
+            'preferences' => $preferences,
             'values' => $profile,
             'errors' => [],
             'pwErrors' => [],
@@ -127,6 +130,11 @@ class AuthController
             // garde la session à jour si tu y stockes le nom
             $_SESSION['user']['nom'] = $r['values']['nom'];
             $_SESSION['user']['prenom'] = $r['values']['prenom'];
+            $preferences = self::usersvc()->updatePreferences(
+                $uid,
+                (array) Flight::request()->data->getData()
+            );
+            $_SESSION['language'] = $preferences['language'];
             self::profilePage(['success' => 'Profil mis à jour.']);
         } else {
             self::profilePage(['errors' => $r['errors'], 'values' => $r['values']]);
@@ -219,6 +227,7 @@ class AuthController
             'email' => $out['user']['email'],
             'role' => $out['user']['role'],
         ];
+        $_SESSION['language'] = self::usersvc()->getPreferences((int)$out['user']['id'])['language'];
         error_log('LOGIN USER: ' . json_encode($out['user']));
         $destination = [
             'admin' => '/admin',

@@ -135,6 +135,7 @@ class BusinessService
             ]);
             $saleId = (int)$this->pdo->lastInsertId();
             $this->setVehicleStatus($vehicleId, 'reserve');
+            $this->recordStatusHistory('vente', $saleId, null, 'en_attente', (int)$actor['id']);
             $this->audit->record($actor, 'initialisation', 'vente', $saleId, ['vehicule_id' => $vehicleId]);
             $this->pdo->commit();
             return $saleId;
@@ -184,6 +185,7 @@ class BusinessService
             ]);
             $rentalId = (int)$this->pdo->lastInsertId();
             $this->setVehicleStatus($vehicleId, 'reserve');
+            $this->recordStatusHistory('location', $rentalId, null, 'en_attente', (int)$actor['id']);
             $this->audit->record($actor, 'initialisation', 'location', $rentalId, ['vehicule_id' => $vehicleId]);
             $this->pdo->commit();
             return $rentalId;
@@ -276,6 +278,7 @@ class BusinessService
                 );
                 $update->execute([$movementId, $id]);
                 $this->setVehicleStatus((int)$sale['id_voiture'], 'vendu');
+                $this->recordStatusHistory('vente', $id, $sale['statut'], 'confirmee', (int)$actor['id']);
             } elseif ($action === 'annuler') {
                 if ($sale['statut'] === 'annulee') {
                     throw new DomainException('Cette vente est déjà annulée.');
@@ -287,6 +290,7 @@ class BusinessService
                 );
                 $update->execute([trim($reason) ?: null, $id]);
                 $this->restoreVehicleStatus((int)$sale['id_voiture']);
+                $this->recordStatusHistory('vente', $id, $sale['statut'], 'annulee', (int)$actor['id']);
             } else {
                 throw new DomainException('Action sur la vente invalide.');
             }
@@ -300,10 +304,17 @@ class BusinessService
         }
     }
 
-    public function rentals(array $actor): array
+    public function rentals(array $actor, array $filters = []): array
     {
         $this->authorization->requireRole($actor, 'gestionnaire');
-        return $this->pdo->query(
+        $conditions = [];
+        $parameters = [];
+        if (($filters['overdue'] ?? '') === '1') {
+            $conditions[] = "l.statut IN ('confirmee', 'en_cours')";
+            $conditions[] = "l.date_fin < date('now')";
+        }
+        $where = $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '';
+        $query = $this->pdo->prepare(
             'SELECT l.id, l.date_debut, l.date_fin, l.prix_jour, l.montant_total,
                     l.montant_remise, l.statut, l.id_voiture, l.id_client,
                     c.nom AS client_nom, c.prenom AS client_prenom,
@@ -312,8 +323,11 @@ class BusinessService
              JOIN client c ON c.id = l.id_client
              JOIN voiture v ON v.id = l.id_voiture
              LEFT JOIN users u ON u.id = l.id_user
+             ' . $where . '
              ORDER BY l.id DESC'
-        )->fetchAll(PDO::FETCH_ASSOC);
+        );
+        $query->execute($parameters);
+        return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function updateRental(array $actor, array $input): void
@@ -401,6 +415,13 @@ class BusinessService
                     (int)$rental['id_voiture'],
                     $rental['date_debut'] <= date('Y-m-d') ? 'loue' : 'reserve'
                 );
+                $this->recordStatusHistory(
+                    'location',
+                    $id,
+                    $rental['statut'],
+                    $nextStatus,
+                    (int)$actor['id']
+                );
             } elseif ($action === 'annuler') {
                 if (in_array($rental['statut'], ['annulee', 'terminee'], true)) {
                     throw new DomainException('Cette location ne peut plus être annulée.');
@@ -412,6 +433,13 @@ class BusinessService
                 );
                 $update->execute([trim((string)($input['motif'] ?? '')) ?: null, $id]);
                 $this->restoreVehicleStatus((int)$rental['id_voiture']);
+                $this->recordStatusHistory(
+                    'location',
+                    $id,
+                    $rental['statut'],
+                    'annulee',
+                    (int)$actor['id']
+                );
             } elseif ($action === 'terminer') {
                 if (!in_array($rental['statut'], ['confirmee', 'en_cours'], true)) {
                     throw new DomainException('Seule une location confirmée ou en cours peut être terminée.');
@@ -422,6 +450,13 @@ class BusinessService
                 $update = $this->pdo->prepare("UPDATE location SET statut = 'terminee' WHERE id = ?");
                 $update->execute([$id]);
                 $this->restoreVehicleStatus((int)$rental['id_voiture']);
+                $this->recordStatusHistory(
+                    'location',
+                    $id,
+                    $rental['statut'],
+                    'terminee',
+                    (int)$actor['id']
+                );
             } elseif ($action === 'demarrer') {
                 if ($rental['statut'] !== 'confirmee' || $rental['date_debut'] > date('Y-m-d')
                     || $rental['date_fin'] < date('Y-m-d')) {
@@ -430,6 +465,13 @@ class BusinessService
                 $update = $this->pdo->prepare("UPDATE location SET statut = 'en_cours' WHERE id = ?");
                 $update->execute([$id]);
                 $this->setVehicleStatus((int)$rental['id_voiture'], 'loue');
+                $this->recordStatusHistory(
+                    'location',
+                    $id,
+                    $rental['statut'],
+                    'en_cours',
+                    (int)$actor['id']
+                );
             } elseif ($action === 'prolonger') {
                 if (!in_array($rental['statut'], ['confirmee', 'en_cours'], true)) {
                     throw new DomainException('Seule une location confirmée ou en cours peut être prolongée.');
@@ -484,6 +526,24 @@ class BusinessService
         )->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function statusHistory(array $actor, string $operationType, int $operationId): array
+    {
+        $this->authorization->requireRole($actor, 'gestionnaire');
+        if (!in_array($operationType, ['vente', 'location'], true) || $operationId < 1) {
+            throw new DomainException('Historique de statut invalide.');
+        }
+        $query = $this->pdo->prepare(
+            'SELECT h.old_status, h.new_status, h.created_at,
+                    u.prenom, u.nom
+             FROM operation_status_history h
+             LEFT JOIN users u ON u.id = h.id_user
+             WHERE h.operation_type = ? AND h.operation_id = ?
+             ORDER BY h.id ASC'
+        );
+        $query->execute([$operationType, $operationId]);
+        return $query->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function paymentsForSale(array $actor, int $saleId): array
     {
         $this->authorization->requireRole($actor, 'gestionnaire');
@@ -513,7 +573,7 @@ class BusinessService
                               WHERE p.id_location = l.id AND p.statut = 'paye'), 0)
              FROM location l JOIN client c ON c.id = l.id_client JOIN voiture a ON a.id = l.id_voiture
              WHERE l.statut IN ('confirmee', 'en_cours', 'terminee')
-             ORDER BY type, id DESC"
+             ORDER BY 1, 2 DESC"
         )->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -999,6 +1059,51 @@ class BusinessService
         ];
     }
 
+    public function dashboardAlerts(array $actor): array
+    {
+        $role = $this->authorization->currentRole($actor);
+        if (!in_array($role, ['admin', 'gestionnaire'], true)) {
+            throw new DomainException('Ces alertes sont réservées à l’administration et au gestionnaire.');
+        }
+
+        $lowStock = (int)$this->pdo->query(
+            "SELECT COUNT(*) FROM voiture v
+             JOIN status_vehicule sv ON sv.id = (
+                 SELECT sv2.id FROM status_vehicule sv2
+                 WHERE sv2.id_vehicule = v.id ORDER BY sv2.id DESC LIMIT 1
+             )
+             JOIN status s ON s.id_status = sv.id_status
+             WHERE v.archived_at IS NULL AND s.libelle = 'disponible'"
+        )->fetchColumn();
+        $overdue = (int)$this->pdo->query(
+            "SELECT COUNT(*) FROM location
+             WHERE statut IN ('confirmee', 'en_cours') AND date_fin < date('now')"
+        )->fetchColumn();
+
+        $alerts = [];
+        if ($lowStock < 3) {
+            $alerts[] = [
+                'type' => 'low_stock',
+                'level' => 'warning',
+                'title' => 'Stock disponible faible',
+                'message' => $lowStock . ' véhicule(s) disponible(s), seuil recommandé : 3.',
+                'link' => '/manager/vehicles?status=disponible',
+                'link_label' => 'Voir les véhicules disponibles',
+            ];
+        }
+        if ($overdue > 0) {
+            $alerts[] = [
+                'type' => 'overdue',
+                'level' => 'danger',
+                'title' => 'Locations en retard',
+                'message' => $overdue . ' contrat(s) dont la date de fin est dépassée.',
+                'link' => '/manager/rentals?overdue=1',
+                'link_label' => 'Voir les locations en retard',
+            ];
+        }
+        return $alerts;
+    }
+
     private function clientsForSelect(): array
     {
         return $this->pdo->query('SELECT id, nom, prenom FROM client ORDER BY nom, prenom')
@@ -1181,6 +1286,39 @@ class BusinessService
             'INSERT INTO status_vehicule (id_vehicule, id_status) VALUES (?, ?)'
         );
         $insert->execute([$vehicleId, (int)$statusId]);
+    }
+
+    private function recordStatusHistory(
+        string $operationType,
+        int $operationId,
+        ?string $oldStatus,
+        string $newStatus,
+        int $userId
+    ): void {
+        $allowed = [
+            'vente' => [
+                null => ['en_attente'],
+                'en_attente' => ['confirmee', 'annulee'],
+                'confirmee' => ['annulee'],
+            ],
+            'location' => [
+                null => ['en_attente'],
+                'en_attente' => ['confirmee', 'en_cours', 'annulee'],
+                'confirmee' => ['en_cours', 'terminee', 'annulee'],
+                'en_cours' => ['terminee', 'annulee'],
+            ],
+        ];
+        if (!isset($allowed[$operationType][$oldStatus])
+            || !in_array($newStatus, $allowed[$operationType][$oldStatus], true)) {
+            throw new DomainException('Transition de statut non autorisée.');
+        }
+
+        $insert = $this->pdo->prepare(
+            'INSERT INTO operation_status_history
+                (operation_type, operation_id, old_status, new_status, id_user)
+             VALUES (?, ?, ?, ?, ?)'
+        );
+        $insert->execute([$operationType, $operationId, $oldStatus, $newStatus, $userId ?: null]);
     }
 
     private function createMovement(int $vehicleId, string $service): int

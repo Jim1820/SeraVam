@@ -14,11 +14,11 @@ $groups = [];
 if ($role === 'admin') {
   $groups = [
     'Pilotage' => [['/admin', 'Tableau de bord', 'grid'], ['/admin/users', 'Comptes', 'users']],
-    'Référence' => [['/admin/history', 'Historique', 'clock'], ['/', 'Catalogue public', 'globe']],
+    'Référence' => [['/admin/journal', 'Journal des actions', 'clock'], ['/admin/trash', 'Corbeille', 'trash'], ['/admin/history', 'Historique', 'clock'], ['/', 'Catalogue public', 'globe']],
   ];
 } elseif ($role === 'gestionnaire') {
   $groups = [
-    'Pilotage' => [['/manager', 'Tableau de bord', 'grid'], ['/manager/reports', 'Rapports', 'chart']],
+    'Pilotage' => [['/manager', 'Tableau de bord', 'grid'], ['/manager/reports', 'Rapports', 'car']],
     'Exploitation' => [['/manager/vehicles', 'Parc véhicules', 'car'], ['/manager/rentals', 'Locations', 'calendar']],
     'Commercial' => [['/manager/sales', 'Ventes', 'bag'], ['/manager/pricing', 'Tarifs & offres', 'percent']],
     'Référence' => [['/manager/history', 'Historique', 'clock'], ['/', 'Catalogue public', 'globe']],
@@ -35,6 +35,7 @@ $icons = [
   'grid' => 'M4 4h7v7H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 13h7v7H4z',
   'users' => 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m12-13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm2 5a4 4 0 0 1 4 4v2',
   'clock' => 'M12 8v4l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  'trash' => 'M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5m4-5v5',
   'globe' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18',
   'car' => 'M5 16h14l-1.5-6h-11L5 16Zm1 0v3m12-3v3M4 12l1-4h14l1 4M7 16h.01M17 16h.01',
   'calendar' => 'M5 4v3m14-3v3M4 9h16M5 6h14a1 1 0 0 1 1 1v12H4V7a1 1 0 0 1 1-1Z',
@@ -147,3 +148,4 @@ $initials = strtoupper(substr($user['prenom'] ?? '', 0, 1) . substr($user['nom']
     </details>
   </div>
 </header>
+<script src="/js/resilience.js" defer></script>

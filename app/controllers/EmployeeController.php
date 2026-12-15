@@ -65,6 +65,13 @@ class EmployeeController
     {
         $user = require_role('vendeur');
         $data = (array)Flight::request()->data->getData();
+        $requestId = trim((string)($data['request_id'] ?? ''));
+        $route = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        $idempotency = new IdempotencyService(Flight::db());
+        if ($requestId !== '' && $idempotency->alreadyUsed($requestId, (int)$user['id'], $route)) {
+            self::flash('success', 'Cette action a déjà été enregistrée.');
+            return;
+        }
         if (!Csrf::check($data['_csrf'] ?? null)) {
             self::flash('danger', 'Session expirée. Rechargez la page puis réessayez.');
             return;
@@ -72,6 +79,7 @@ class EmployeeController
 
         try {
             $action(new BusinessService(Flight::db()), $user, $data);
+            $idempotency->record($requestId, (int)$user['id'], $route);
         } catch (DomainException $error) {
             self::flash('danger', $error->getMessage());
         }

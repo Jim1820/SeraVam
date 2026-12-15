@@ -100,4 +100,20 @@ class UserService
     }
     return ['ok' => !$err, 'errors' => $err];
   }
+
+  public function getPreferences(int $id): array
+  {
+    return $this->repo->findPreferences($id);
+  }
+
+  public function updatePreferences(int $id, array $input): array
+  {
+    $language = (string)($input['language'] ?? 'fr');
+    if (!in_array($language, ['fr', 'mg'], true)) {
+      $language = 'fr';
+    }
+    $notifications = ($input['notifications_enabled'] ?? '') === '1';
+    $this->repo->savePreferences($id, $language, $notifications);
+    return ['language' => $language, 'notifications_enabled' => $notifications ? 1 : 0];
+  }
 }

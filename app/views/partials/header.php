@@ -19,6 +19,7 @@ $user = current_user();
       <?php if ($user): ?>
         <?php $dashboard = ['admin' => '/admin', 'gestionnaire' => '/manager', 'vendeur' => '/employee'][$user['role'] ?? ''] ?? '/'; ?>
         <a href="<?= e($dashboard) ?>">Mon espace</a>
+        <a href="/profile">Mon profil</a>
       <?php endif; ?>
     </nav>
     <details class="ts-mobile-nav">
@@ -30,6 +31,7 @@ $user = current_user();
         <a href="/#vehicules">Nos offres</a>
         <?php if ($user): ?>
           <a href="<?= e($dashboard) ?>">Mon espace</a>
+          <a href="/profile">Mon profil</a>
         <?php else: ?>
           <a href="/register">Demander un compte</a>
           <a href="/login">Se connecter</a>
@@ -50,3 +52,4 @@ $user = current_user();
     </div>
   </div>
 </header>
+<script src="/js/resilience.js" defer></script>
