@@ -69,10 +69,3 @@ Les annulations sont conservées dans l’historique. Un véhicule ayant des op�
 | GET | `/admin`, `/admin/users`, `/admin/history` | Admin |
 
 Toutes les modifications utilisent des requêtes POST protégées par jeton CSRF.
-
-
-
-Je veut ajouter dans les dashboard  ces elements suivant: 
-Commandes du jour , Chiffre d'affaires , Commandes en attente , Choix de la période , Graphique d'évolution adapté à la donnée, Totaux identiques à ceux des listes. 
-
-Tu peut toujours te referer au templete tsara-motors.html pour les modifications et ajout de nouvelle fonctionnaliter dans les pages. 
