@@ -99,10 +99,18 @@ class VehicleService
         return $st->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
-    public function managerVehicles(array $actor): array
+    public function managerVehicles(array $actor, array $filters = []): array
     {
         $this->authorization->requireRole($actor, 'gestionnaire');
-        return $this->pdo->query(
+        $status = is_scalar($filters['status'] ?? null) ? trim((string)$filters['status']) : '';
+        $conditions = [];
+        $parameters = [];
+        if ($status !== '') {
+            $conditions[] = 's.libelle = ?';
+            $parameters[] = $status;
+        }
+        $where = $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '';
+        $query = $this->pdo->prepare(
             "SELECT v.id, v.detail, v.modele, v.prix, v.matricule, v.archived_at,
                     m.nom AS marque, s.libelle AS statut
              FROM voiture v
@@ -112,8 +120,11 @@ class VehicleService
                  WHERE sv2.id_vehicule = v.id ORDER BY sv2.id DESC LIMIT 1
              )
              LEFT JOIN status s ON s.id_status = sv.id_status
+             {$where}
              ORDER BY v.archived_at IS NOT NULL, v.id DESC"
-        )->fetchAll(PDO::FETCH_ASSOC);
+        );
+        $query->execute($parameters);
+        return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function saveVehicle(array $actor, array $input): int

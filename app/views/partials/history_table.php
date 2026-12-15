@@ -11,7 +11,7 @@
         <td><?= e($entry['created_at']) ?></td>
         <td><?= e(trim(($entry['prenom'] ?? '') . ' ' . ($entry['nom'] ?? '')) ?: 'Système') ?></td>
         <td><?= e($entry['action']) ?></td>
-        <td><?= e($entry['entite'] . ($entry['entite_id'] ? ' #' . $entry['entite_id'] : '')) ?></td>
+        <td><?= e($entry['entite'] . ($entry['entite_id'] ? '  ' . $entry['entite_id'] : '')) ?></td>
         <td>
           <?php if ($canViewHistoryDetails): ?>
             <button type="button" class="ts-btn ts-btn--secondary ts-btn--sm"

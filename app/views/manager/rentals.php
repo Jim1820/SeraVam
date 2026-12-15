@@ -9,6 +9,9 @@
     <div class="ts-actions"><span class="md-count-pill"><?= count($rentals) ?> dossier<?= count($rentals) === 1 ? '' : 's' ?></span></div>
   </header>
   <?php if (!empty($flash)): ?><div class="alert alert-<?= e($flash['type']) ?>" role="alert"><?= e($flash['message']) ?></div><?php endif; ?>
+  <?php if ($filters['overdue']): ?>
+    <div class="alert alert-warning">Liste filtrée : locations dont la date de fin est dépassée.</div>
+  <?php endif; ?>
   <div class="ts-tablewrap">
       <table class="ts-table">
         <thead><tr><th>Dossier</th><th>Client</th><th>Véhicule</th><th>Période</th><th>Total</th><th>État</th><th class="text-end">Traitement</th></tr></thead>

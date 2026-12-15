@@ -6,6 +6,23 @@
 <main class="container py-4">
   <h1 class="h3 mb-4">Gestion du parc automobile</h1>
   <?php if (!empty($flash)): ?><div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div><?php endif; ?>
+  <form method="get" action="/manager/vehicles" class="card card-body mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label" for="vehicle-status-filter">Filtrer par statut</label>
+        <select class="form-select" id="vehicle-status-filter" name="status">
+          <option value="">Tous les statuts</option>
+          <?php foreach ($statuses as $status): ?>
+            <option value="<?= e($status['libelle']) ?>" <?= $filters['status'] === $status['libelle'] ? 'selected' : '' ?>><?= e($status['libelle']) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Filtrer</button>
+        <a class="btn btn-outline-secondary" href="/manager/vehicles">Effacer</a>
+      </div>
+    </div>
+  </form>
   <section class="card mb-4">
     <div class="card-header">Ajouter un véhicule</div><div class="card-body">
       <form class="row g-2" method="post" action="/manager/vehicles/save">
