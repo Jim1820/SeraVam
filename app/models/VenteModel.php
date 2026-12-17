@@ -31,23 +31,21 @@ final class VenteModel extends BaseModel
          JOIN voiture a ON a.id = v.id_voiture
          LEFT JOIN users u ON u.id = v.id_user";
 
-    public function all(array $actor): array
+    public function all(): array
     {
-        $this->authorization->requireRole($actor, 'gestionnaire');
         return $this->pdo->query(self::SELECT . ' ORDER BY v.id DESC')->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function find(array $actor, int $id): ?array
+    public function find(int $id): ?array
     {
-        $this->authorization->requireRole($actor, 'gestionnaire');
         $q = $this->pdo->prepare(self::SELECT . ' WHERE v.id = ?');
         $q->execute([$id]);
         return $q->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
-    public function create(array $actor, array $input): int
+    public function create( array $actor, array $input): int
     {
-        $this->authorization->requireRole($actor, 'vendeur');
+        
         $vehicleId = (int)($input['vehicle_id'] ?? 0);
         $clientId  = (int)($input['client_id'] ?? 0);
         $vehicle   = $this->voitures->findAvailable($vehicleId);
@@ -162,5 +160,4 @@ final class VenteModel extends BaseModel
         }
     }
 
-    // À copier depuis BusinessService : private function assertVehicleNotSold($vehicleId): void
 }

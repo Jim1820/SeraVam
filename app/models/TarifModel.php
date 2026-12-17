@@ -28,7 +28,6 @@ final class TarifModel extends BaseModel
 
     public function save(array $actor, array $input): void
     {
-        $this->authorization->requireRole($actor, 'gestionnaire');
         $label   = trim((string)($input['libelle'] ?? ''));
         $price   = filter_var($input['prix'] ?? null, FILTER_VALIDATE_FLOAT);
         $start   = trim((string)($input['date_debut'] ?? ''));

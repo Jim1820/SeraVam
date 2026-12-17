@@ -188,9 +188,9 @@ final class VoitureModel extends BaseModel
     // ------------------------------------------------------------------
 
     /** Liste du gestionnaire, filtrable par statut (?status=disponible). */
-    public function managerList(array $actor, array $filters = []): array
+    public function managerList( array $filters = []): array
     {
-        $this->authorization->requireRole($actor, 'gestionnaire');
+        
         $status = is_scalar($filters['status'] ?? null) ? trim((string)$filters['status']) : '';
         $where = '';
         $parameters = [];
@@ -298,7 +298,6 @@ final class VoitureModel extends BaseModel
 
     public function save(array $actor, array $input): int
     {
-        $this->authorization->requireRole($actor, 'gestionnaire');
         $id    = (int)($input['id'] ?? 0);
         $brand = trim((string)($input['marque'] ?? ''));
         $model = trim((string)($input['modele'] ?? ''));

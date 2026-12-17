@@ -89,3 +89,7 @@ Flight::route('GET /home', function () {
     require_auth();
     Flight::render('auth/home', ['user' => $_SESSION['user']]);
 });
+
+
+
+require __DIR__ . '/api/routes.php';

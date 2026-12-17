@@ -36,7 +36,7 @@ class ManagerController
         $filters = (array)Flight::request()->query->getData();
         Flight::render('manager/vehicles', [
             'user'     => $user,
-            'vehicles' => $model->managerList($user, $filters),
+            'vehicles' => $model->managerList($filters),
             'statuses' => $model->statuses(),
             'filters'  => ['status' => trim((string)($filters['status'] ?? ''))],
             'flash'    => self::takeFlash(),
@@ -48,7 +48,7 @@ class ManagerController
         $user = require_role('gestionnaire');
         Flight::render('manager/sales', [
             'user'  => $user,
-            'sales' => (new VenteModel(Flight::db()))->all($user),
+            'sales' => (new VenteModel(Flight::db()))->all(),
             'flash' => self::takeFlash(),
         ]);
     }
@@ -58,7 +58,7 @@ class ManagerController
         $user   = require_role('gestionnaire');
         $pdo    = Flight::db();
         $saleId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $sale   = $saleId !== false ? (new VenteModel($pdo))->find($user, $saleId) : null;
+        $sale   = $saleId !== false ? (new VenteModel($pdo))->find($saleId) : null;
         if ($sale === null) {
             Flight::halt(404, 'Vente introuvable.');
             return;
@@ -90,7 +90,7 @@ class ManagerController
         $user     = require_role('gestionnaire');
         $pdo      = Flight::db();
         $rentalId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $rental   = $rentalId !== false ? (new LocationModel($pdo))->find($user, $rentalId) : null;
+        $rental   = $rentalId !== false ? (new LocationModel($pdo))->find($rentalId) : null;
         if ($rental === null) {
             Flight::halt(404, 'Location introuvable.');
             return;

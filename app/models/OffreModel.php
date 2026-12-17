@@ -52,7 +52,6 @@ final class OffreModel extends BaseModel
 
     public function save(array $actor, array $input): void
     {
-        $this->authorization->requireRole($actor, 'gestionnaire');
         $label        = trim((string)($input['libelle'] ?? ''));
         $description  = trim((string)($input['description'] ?? ''));
         $discountType = (string)($input['type_remise'] ?? '');

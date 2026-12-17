@@ -55,7 +55,6 @@ final class PaiementModel extends BaseModel
 
     public function record(array $actor, array $input): void
     {
-        $this->authorization->requireRole($actor, 'gestionnaire');
         $saleId   = (int)($input['sale_id'] ?? 0);
         $rentalId = (int)($input['rental_id'] ?? 0);
         $amount   = filter_var($input['montant'] ?? null, FILTER_VALIDATE_FLOAT);
@@ -109,7 +108,6 @@ final class PaiementModel extends BaseModel
 
     public function refund(array $actor, int $paymentId): void
     {
-        $this->authorization->requireRole($actor, 'gestionnaire');
         if ($paymentId < 1) {
             throw new DomainException('Paiement invalide.');
         }

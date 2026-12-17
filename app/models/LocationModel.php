@@ -51,7 +51,6 @@ final class LocationModel extends BaseModel
 
     public function create(array $actor, array $input): int
     {
-        $this->authorization->requireRole($actor, 'vendeur');
         $vehicleId = (int)($input['vehicle_id'] ?? 0);
         $clientId  = (int)($input['client_id'] ?? 0);
         $start     = trim((string)($input['date_debut'] ?? ''));
@@ -85,7 +84,6 @@ final class LocationModel extends BaseModel
 
     public function update(array $actor, array $input): void
     {
-        $this->authorization->requireRole($actor, 'gestionnaire');
         $id       = (int)($input['rental_id'] ?? 0);
         $start    = trim((string)($input['date_debut'] ?? ''));
         $end      = trim((string)($input['date_fin'] ?? ''));
