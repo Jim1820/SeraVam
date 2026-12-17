@@ -1,5 +1,6 @@
 <?php
-class AuthorizationService
+/** Remplace AuthorizationService. Ne dérive PAS de BaseModel (BaseModel l'instancie). */
+final class AuthorizationModel
 {
     public function __construct(private PDO $pdo) {}
 
@@ -8,7 +9,6 @@ class AuthorizationService
         if (empty($user['id'])) {
             return null;
         }
-
         $st = $this->pdo->prepare(
             'SELECT r.libelle
              FROM users u
@@ -18,14 +18,13 @@ class AuthorizationService
         );
         $st->execute([(int)$user['id']]);
         $role = $st->fetchColumn();
-
         return $role === false ? null : (string)$role;
     }
 
     public function requireRole(array $user, string $role): void
     {
         if ($this->currentRole($user) !== $role) {
-            throw new DomainException('Cette action est réservée à l’administrateur.');
+            throw new DomainException('Vous n’avez pas les droits nécessaires pour cette action.');
         }
     }
 }

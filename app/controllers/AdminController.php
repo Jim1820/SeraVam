@@ -1,17 +1,12 @@
 <?php
 class AdminController
 {
-    private static function service(): AdminService
-    {
-        return new AdminService(Flight::db());
-    }
-
     public static function dashboard(): void
     {
         $user = require_role('admin');
         Flight::render('admin/dashboard', [
-            'user' => $user,
-            'stats' => self::service()->dashboardStats($user),
+            'user'  => $user,
+            'stats' => (new RapportModel(Flight::db()))->adminStats($user),
         ]);
     }
 
@@ -19,8 +14,8 @@ class AdminController
     {
         $user = require_role('admin');
         Flight::render('admin/history', [
-            'user' => $user,
-            'entries' => (new AuditService(Flight::db()))->recent($user, true),
+            'user'    => $user,
+            'entries' => (new AuditModel(Flight::db()))->recent($user, true),
         ]);
     }
 
@@ -30,13 +25,12 @@ class AdminController
         $entryId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $details = $entryId === false
             ? null
-            : (new AuditService(Flight::db()))->adminEntryDetails($user, $entryId);
+            : (new AuditModel(Flight::db()))->adminEntryDetails($user, $entryId);
 
         if ($details === null) {
             Flight::halt(404, 'Entrée d’historique introuvable.');
             return;
         }
-
         Flight::json($details);
     }
 
@@ -44,7 +38,7 @@ class AdminController
     {
         $user = require_role('admin');
         $filters = (array)Flight::request()->query->getData();
-        $data = self::service()->usersAndRoles($user, $filters);
+        $data = (new UserModel(Flight::db()))->usersAndRoles($user, $filters);
         $data['user'] = $user;
         $data['flash'] = $_SESSION['admin_flash'] ?? null;
         unset($_SESSION['admin_flash']);
@@ -61,7 +55,7 @@ class AdminController
             self::flash('danger', 'Session expirée. Rechargez la page puis réessayez.');
         } else {
             try {
-                self::service()->updateUserRole(
+                (new UserModel(Flight::db()))->updateRole(
                     $user,
                     (int)($data['user_id'] ?? 0),
                     (int)($data['role_id'] ?? 0)
@@ -71,7 +65,6 @@ class AdminController
                 self::flash('danger', $error->getMessage());
             }
         }
-
         Flight::redirect('/admin/users');
     }
 
@@ -84,7 +77,7 @@ class AdminController
             self::flash('danger', 'Session expirée. Rechargez la page puis réessayez.');
         } else {
             try {
-                self::service()->setUserActive(
+                (new UserModel(Flight::db()))->setActive(
                     $user,
                     (int)($data['user_id'] ?? 0),
                     ($data['is_active'] ?? '') === '1'
@@ -94,7 +87,6 @@ class AdminController
                 self::flash('danger', $error->getMessage());
             }
         }
-
         Flight::redirect('/admin/users');
     }
 

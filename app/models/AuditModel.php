@@ -1,15 +1,15 @@
 <?php
-class AuditService
+/** Remplace AuditService. Ne dérive PAS de BaseModel (BaseModel l'instancie). */
+final class AuditModel
 {
     public function __construct(private PDO $pdo) {}
 
     public function record(array $actor, string $action, string $entity, ?int $entityId, array $details = []): void
     {
-        $st = $this->pdo->prepare(
+        $this->pdo->prepare(
             'INSERT INTO journal_actions (id_user, action, entite, entite_id, details)
              VALUES (?, ?, ?, ?, ?)'
-        );
-        $st->execute([
+        )->execute([
             (int)($actor['id'] ?? 0) ?: null,
             $action,
             $entity,
@@ -20,10 +20,7 @@ class AuditService
 
     public function recent(array $actor, bool $admin, int $limit = 100): array
     {
-        (new AuthorizationService($this->pdo))->requireRole(
-            $actor,
-            $admin ? 'admin' : 'gestionnaire'
-        );
+        (new AuthorizationModel($this->pdo))->requireRole($actor, $admin ? 'admin' : 'gestionnaire');
 
         $sql = 'SELECT j.id, j.action, j.entite, j.entite_id, j.details, j.created_at,
                        u.prenom, u.nom
@@ -41,7 +38,7 @@ class AuditService
 
     public function adminEntryDetails(array $actor, int $entryId): ?array
     {
-        (new AuthorizationService($this->pdo))->requireRole($actor, 'admin');
+        (new AuthorizationModel($this->pdo))->requireRole($actor, 'admin');
         if ($entryId < 1) {
             return null;
         }
@@ -60,9 +57,7 @@ class AuditService
         }
 
         $rawDetails = $entry['details'];
-        $decodedDetails = $rawDetails === null || $rawDetails === ''
-            ? []
-            : json_decode($rawDetails, true);
+        $decodedDetails = $rawDetails === null || $rawDetails === '' ? [] : json_decode($rawDetails, true);
         $entry['actor'] = trim(($entry['prenom'] ?? '') . ' ' . ($entry['nom'] ?? '')) ?: 'Système';
         unset($entry['prenom'], $entry['nom'], $entry['details']);
         $details = is_array($decodedDetails)
@@ -70,8 +65,9 @@ class AuditService
             : ($rawDetails === null || $rawDetails === '' ? [] : ['Détails' => $rawDetails]);
 
         $result = ['entry' => $entry, 'details' => $details, 'sale' => null, 'vehicle' => null];
+
         if ($entry['entite'] === 'vente' && $entry['entite_id'] !== null) {
-            $saleQuery = $this->pdo->prepare(
+            $q = $this->pdo->prepare(
                 "SELECT s.id, s.date_vente, s.prix_vente, s.montant_remise, s.statut,
                         c.prenom AS client_prenom, c.nom AS client_nom,
                         u.prenom AS seller_prenom, u.nom AS seller_nom,
@@ -89,30 +85,30 @@ class AuditService
                  LEFT JOIN users u ON u.id = s.id_user
                  WHERE s.id = ?"
             );
-            $saleQuery->execute([(int)$entry['entite_id']]);
-            $sale = $saleQuery->fetch(PDO::FETCH_ASSOC);
+            $q->execute([(int)$entry['entite_id']]);
+            $sale = $q->fetch(PDO::FETCH_ASSOC);
             if ($sale) {
                 $result['sale'] = [
-                    'id' => $sale['id'],
-                    'date' => $sale['date_vente'],
-                    'status' => $sale['statut'],
-                    'client' => trim(($sale['client_prenom'] ?? '') . ' ' . ($sale['client_nom'] ?? '')),
-                    'seller' => trim(($sale['seller_prenom'] ?? '') . ' ' . ($sale['seller_nom'] ?? '')) ?: '—',
-                    'price' => (float)$sale['prix_vente'],
+                    'id'       => $sale['id'],
+                    'date'     => $sale['date_vente'],
+                    'status'   => $sale['statut'],
+                    'client'   => trim(($sale['client_prenom'] ?? '') . ' ' . ($sale['client_nom'] ?? '')),
+                    'seller'   => trim(($sale['seller_prenom'] ?? '') . ' ' . ($sale['seller_nom'] ?? '')) ?: '—',
+                    'price'    => (float)$sale['prix_vente'],
                     'discount' => (float)$sale['montant_remise'],
                 ];
                 $result['vehicle'] = [
-                    'id' => $sale['vehicle_id'],
-                    'brand' => $sale['marque'],
-                    'model' => $sale['modele'],
+                    'id'           => $sale['vehicle_id'],
+                    'brand'        => $sale['marque'],
+                    'model'        => $sale['modele'],
                     'registration' => $sale['matricule'],
-                    'status' => $sale['vehicle_status'] ?? 'Inconnu',
-                    'price' => (float)$sale['vehicle_price'],
-                    'details' => $sale['vehicle_detail'],
+                    'status'       => $sale['vehicle_status'] ?? 'Inconnu',
+                    'price'        => (float)$sale['vehicle_price'],
+                    'details'      => $sale['vehicle_detail'],
                 ];
             }
         } elseif ($entry['entite'] === 'voiture' && $entry['entite_id'] !== null) {
-            $vehicleQuery = $this->pdo->prepare(
+            $q = $this->pdo->prepare(
                 "SELECT v.id, v.modele, v.matricule, v.detail, v.prix, v.archived_at,
                         m.nom AS marque,
                         (SELECT st.libelle
@@ -124,22 +120,21 @@ class AuditService
                  JOIN marque m ON m.id_marque = v.id_marque
                  WHERE v.id = ?"
             );
-            $vehicleQuery->execute([(int)$entry['entite_id']]);
-            $vehicle = $vehicleQuery->fetch(PDO::FETCH_ASSOC);
+            $q->execute([(int)$entry['entite_id']]);
+            $vehicle = $q->fetch(PDO::FETCH_ASSOC);
             if ($vehicle) {
                 $result['vehicle'] = [
-                    'id' => $vehicle['id'],
-                    'brand' => $vehicle['marque'],
-                    'model' => $vehicle['modele'],
+                    'id'           => $vehicle['id'],
+                    'brand'        => $vehicle['marque'],
+                    'model'        => $vehicle['modele'],
                     'registration' => $vehicle['matricule'],
-                    'status' => $vehicle['statut'] ?? 'Inconnu',
-                    'price' => (float)$vehicle['prix'],
-                    'details' => $vehicle['detail'],
-                    'archived' => $vehicle['archived_at'] !== null,
+                    'status'       => $vehicle['statut'] ?? 'Inconnu',
+                    'price'        => (float)$vehicle['prix'],
+                    'details'      => $vehicle['detail'],
+                    'archived'     => $vehicle['archived_at'] !== null,
                 ];
             }
         }
-
         return $result;
     }
 }

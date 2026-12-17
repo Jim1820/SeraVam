@@ -12,7 +12,7 @@ class Validator
         return null;
     }
 
-    public static function validateRegister(array $in, UserRepository $repo, int $pwdMin): array
+    public static function validateRegister(array $in, UserModel $repo, int $pwdMin): array
     {
         $v = [
             'nom'       => self::s($in['nom'] ?? ''),
