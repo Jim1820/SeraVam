@@ -1,8 +1,7 @@
 <?php
-class IdempotencyService
-{
-    public function __construct(private PDO $pdo) {}
 
+final class IdempotencyModel extends BaseModel
+{
     public static function valid(string $requestId): bool
     {
         return preg_match(
@@ -16,12 +15,11 @@ class IdempotencyService
         if (!self::valid($requestId) || $userId < 1) {
             return false;
         }
-        $query = $this->pdo->prepare(
+        return $this->exists(
             'SELECT 1 FROM idempotency_keys
-             WHERE request_id = ? AND id_user = ? AND route = ? LIMIT 1'
+             WHERE request_id = ? AND id_user = ? AND route = ? LIMIT 1',
+            [$requestId, $userId, $route]
         );
-        $query->execute([$requestId, $userId, $route]);
-        return (bool)$query->fetchColumn();
     }
 
     public function record(string $requestId, int $userId, string $route): void
@@ -29,10 +27,9 @@ class IdempotencyService
         if (!self::valid($requestId) || $userId < 1) {
             return;
         }
-        $insert = $this->pdo->prepare(
+        $this->pdo->prepare(
             'INSERT OR IGNORE INTO idempotency_keys (request_id, id_user, route)
              VALUES (?, ?, ?)'
-        );
-        $insert->execute([$requestId, $userId, $route]);
+        )->execute([$requestId, $userId, $route]);
     }
 }
