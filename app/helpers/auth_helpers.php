@@ -36,7 +36,7 @@ function current_user(): ?array
         return null;
     }
 
-    $role = (new AuthorizationService(Flight::db()))->currentRole($_SESSION['user']);
+    $role = (new AuthorizationModel(Flight::db()))->currentRole($_SESSION['user']);
     if ($role === null) {
         $_SESSION = [];
         return null;
