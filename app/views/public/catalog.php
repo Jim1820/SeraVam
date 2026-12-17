@@ -95,7 +95,6 @@
                 <div class="ts-vactions">
                   <a class="ts-btn ts-btn--secondary ts-btn--sm"
                     href="/vehicles/detail?id=<?= e($vehicle['id']) ?>">Détails</a>
-                  <a class="ts-btn ts-btn--sm" href="/login">Nous contacter</a>
                 </div>
               </div>
             </article>

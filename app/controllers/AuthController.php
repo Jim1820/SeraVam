@@ -6,10 +6,9 @@ class AuthController
         return Flight::get('auth.config');
     }
 
-    private static function svc(): AuthService
+    private static function svc(): AuthModel
     {
-        $pdo = Flight::db();
-        return new AuthService($pdo, new UserRepository($pdo), self::cfg());
+        return new AuthModel(Flight::db(), self::cfg());
     }
 
     private static function ip(): string
@@ -41,15 +40,14 @@ class AuthController
     public static function validateRegisterAjax(): void
     {
         $d = Flight::request()->data;
-        $res = Validator::validateRegister((array) $d->getData(), new UserRepository(Flight::db()), self::cfg()['password_min']);
+        $res = Validator::validateRegister((array) $d->getData(), new UserModel(Flight::db()), self::cfg()['password_min']);
         Flight::json(['ok' => $res['ok'], 'errors' => $res['errors'], 'values' => $res['values']]);
     }
 
     public static function postRegister(): void
     {
         $data = (array) Flight::request()->data->getData();
-        $pdo = Flight::db();
-        $repo = new UserRepository($pdo);
+        $repo = new UserModel(Flight::db());
 
         if (!self::csrfOk()) {
             $page = self::emptyRegister();
@@ -80,9 +78,9 @@ class AuthController
         Flight::render('auth/register', $page);
     }
 
-    private static function usersvc(): UserService
+    private static function usersvc(): UserModel
     {
-        return new UserService(new UserRepository(Flight::db()));
+        return new UserModel(Flight::db());
     }
 
     private static function profilePage(array $extra = []): void
@@ -93,8 +91,11 @@ class AuthController
             Flight::redirect('/login');
             return;
         }
+        $preferences = self::usersvc()->getPreferences($uid);
+        $_SESSION['language'] = $preferences['language'];
         Flight::render('auth/profile', array_merge([
             'profile' => $profile,
+            'preferences' => $preferences,
             'values' => $profile,
             'errors' => [],
             'pwErrors' => [],
@@ -127,6 +128,11 @@ class AuthController
             // garde la session à jour si tu y stockes le nom
             $_SESSION['user']['nom'] = $r['values']['nom'];
             $_SESSION['user']['prenom'] = $r['values']['prenom'];
+            $preferences = self::usersvc()->updatePreferences(
+                $uid,
+                (array) Flight::request()->data->getData()
+            );
+            $_SESSION['language'] = $preferences['language'];
             self::profilePage(['success' => 'Profil mis à jour.']);
         } else {
             self::profilePage(['errors' => $r['errors'], 'values' => $r['values']]);
@@ -164,7 +170,18 @@ class AuthController
     public static function getVerify(): void
     {
         $token = (string) (Flight::request()->query['token'] ?? '');
-        Flight::render('auth/verify', ['status' => self::svc()->verifyEmail($token)]);
+        $status = self::svc()->verifyEmail($token);
+        $messages = [
+            'ok'      => 'Votre adresse e-mail est confirmée. Un administrateur doit encore activer votre compte.',
+            'expired' => 'Ce lien a expiré. Demandez un nouvel e-mail de vérification.',
+            'used'    => 'Ce lien a déjà été utilisé.',
+            'invalid' => 'Lien invalide.',
+        ];
+        Flight::render('auth/message', [
+            'title'   => 'Vérification de l’e-mail',
+            'ok'      => $status === 'ok',
+            'message' => $messages[$status] ?? $messages['invalid'],
+        ]);
     }
 
     public static function postResend(): void
@@ -175,7 +192,11 @@ class AuthController
         }
         $email = mb_strtolower(trim((string) (Flight::request()->data['email'] ?? '')));
         self::svc()->resendVerification($email, $_SERVER['REMOTE_ADDR'] ?? '');
-        Flight::render('auth/resend_done');
+        Flight::render('auth/message', [
+            'title'   => 'Vérification de l’e-mail',
+            'ok'      => true,
+            'message' => 'Si un compte non vérifié existe pour cette adresse, un nouvel e-mail vient d’être envoyé.',
+        ]);
     }
 
     // ---------- Connexion / déconnexion ----------
@@ -219,7 +240,7 @@ class AuthController
             'email' => $out['user']['email'],
             'role' => $out['user']['role'],
         ];
-        error_log('LOGIN USER: ' . json_encode($out['user']));
+        $_SESSION['language'] = self::usersvc()->getPreferences((int) $out['user']['id'])['language'];
         $destination = [
             'admin' => '/admin',
             'gestionnaire' => '/manager',

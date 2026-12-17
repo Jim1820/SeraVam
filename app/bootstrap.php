@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/helpers/auth_helpers.php';
+require_once __DIR__ . '/helpers/i18n.php';
 // L'autoload Composer est déjà chargé par public/index.php
 
 if (!is_file(DB_PATH)) {

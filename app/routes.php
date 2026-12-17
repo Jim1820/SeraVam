@@ -25,6 +25,10 @@ Flight::route('POST /admin/users/role', [AdminController::class, 'updateRole']);
 Flight::route('POST /admin/users/status', [AdminController::class, 'updateStatus']);
 Flight::route('GET /admin/history', [AdminController::class, 'history']);
 Flight::route('GET /admin/history/@id', [AdminController::class, 'historyEntryDetails']);
+Flight::route('GET /admin/journal', [AdminController::class, 'journal']);
+Flight::route('GET /admin/trash', [AdminController::class, 'trash']);
+Flight::route('POST /admin/trash/restore', [AdminController::class, 'restoreVehicle']);
+Flight::route('POST /admin/trash/delete', [AdminController::class, 'permanentlyDeleteVehicle']);
 
 // Espace employé : saisie des clients et des opérations à valider
 Flight::route('GET /employee', [EmployeeController::class, 'dashboard']);
@@ -58,6 +62,7 @@ Flight::route('POST /manager/pricing/offer', [ManagerController::class, 'saveOff
 Flight::route('POST /manager/pricing/status', [ManagerController::class, 'setPricingActive']);
 Flight::route('GET /manager/reports', [ManagerController::class, 'reports']);
 Flight::route('GET /manager/history', [ManagerController::class, 'history']);
+Flight::route('GET /manager/history/@id', [ManagerController::class, 'historyEntryDetails']);
 Flight::route('GET /profile',           ['AuthController', 'getProfile']);
 Flight::route('POST /profile',          ['AuthController', 'postProfile']);
 Flight::route('POST /profile/password', ['AuthController', 'postPassword']);

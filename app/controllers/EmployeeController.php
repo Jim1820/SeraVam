@@ -4,40 +4,37 @@ class EmployeeController
     public static function dashboard(): void
     {
         $user = require_role('vendeur');
-        $service = new BusinessService(Flight::db());
         Flight::render('employee/dashboard', [
-            'user' => $user,
-            'clients' => $service->clients($user),
-            'flash' => self::takeFlash(),
+            'user'    => $user,
+            'clients' => (new ClientModel(Flight::db()))->all($user),
+            'flash'   => self::takeFlash(),
         ]);
     }
 
     public static function createSalePage(): void
     {
         $user = require_role('vendeur');
-        $service = new BusinessService(Flight::db());
         Flight::render('employee/create_sale', [
-            'user' => $user,
-            'options' => $service->transactionFormOptions($user),
-            'flash' => self::takeFlash(),
+            'user'    => $user,
+            'options' => (new TransactionFormModel(Flight::db()))->options($user),
+            'flash'   => self::takeFlash(),
         ]);
     }
 
     public static function createRentalPage(): void
     {
         $user = require_role('vendeur');
-        $service = new BusinessService(Flight::db());
         Flight::render('employee/create_rental', [
-            'user' => $user,
-            'options' => $service->transactionFormOptions($user),
-            'flash' => self::takeFlash(),
+            'user'    => $user,
+            'options' => (new TransactionFormModel(Flight::db()))->options($user),
+            'flash'   => self::takeFlash(),
         ]);
     }
 
     public static function createClient(): void
     {
-        self::run(function (BusinessService $service, array $user, array $data): void {
-            $service->createClient($user, $data);
+        self::run(function (array $user, array $data): void {
+            (new ClientModel(Flight::db()))->create($user, $data);
             self::flash('success', 'Le client a été enregistré.');
         });
         Flight::redirect('/employee');
@@ -45,7 +42,7 @@ class EmployeeController
 
     public static function createSale(): void
     {
-        self::run(function (BusinessService $service, array $user, array $data): void {
+        self::run(function (array $user, array $data): void {
             (new VenteModel(Flight::db()))->create($user, $data);
             self::flash('success', 'La vente a été créée en attente de validation.');
         });
@@ -54,7 +51,7 @@ class EmployeeController
 
     public static function createRental(): void
     {
-        self::run(function (BusinessService $service, array $user, array $data): void {
+        self::run(function (array $user, array $data): void {
             (new LocationModel(Flight::db()))->create($user, $data);
             self::flash('success', 'La location a été créée en attente de validation.');
         });
@@ -78,7 +75,7 @@ class EmployeeController
         }
 
         try {
-            $action(new BusinessService(Flight::db()), $user, $data);
+            $action($user, $data);
             $idempotency->record($requestId, (int) $user['id'], $route);
         } catch (DomainException $error) {
             self::flash('danger', $error->getMessage());

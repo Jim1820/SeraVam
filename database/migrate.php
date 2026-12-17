@@ -37,7 +37,57 @@ $columnsByTable = [
 
 $pdo->beginTransaction();
 try {
-    $pdo->exec($schema);
+    foreach (preg_split('/;\s*/', $schema) as $statement) {
+        $statement = trim($statement);
+        if ($statement === '') {
+            continue;
+        }
+        try {
+            $pdo->exec($statement);
+        } catch (Throwable $error) {
+            throw new RuntimeException(
+                'Schema statement failed: ' . substr($statement, 0, 180),
+                0,
+                $error
+            );
+        }
+    }
+
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS operation_status_history (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          operation_type TEXT NOT NULL CHECK (operation_type IN ('vente', 'location')),
+          operation_id INTEGER NOT NULL,
+          old_status TEXT,
+          new_status TEXT NOT NULL,
+          id_user INTEGER REFERENCES users(id),
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )"
+    );
+    $pdo->exec(
+        'CREATE INDEX IF NOT EXISTS idx_status_history_operation
+         ON operation_status_history (operation_type, operation_id, created_at)'
+    );
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS user_preferences (
+          id_user INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          language TEXT NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'mg')),
+          notifications_enabled INTEGER NOT NULL DEFAULT 1 CHECK (notifications_enabled IN (0, 1)),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )"
+    );
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS idempotency_keys (
+          request_id TEXT PRIMARY KEY,
+          id_user INTEGER NOT NULL REFERENCES users(id),
+          route TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )"
+    );
+    $pdo->exec(
+        'CREATE INDEX IF NOT EXISTS idx_idempotency_user
+         ON idempotency_keys (id_user, created_at)'
+    );
 
     foreach ($columnsByTable as $table => $columns) {
         $existing = [];
