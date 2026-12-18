@@ -1,0 +1,2 @@
+{"erreur":"Vente introuvable."}
+[HTTP 404]

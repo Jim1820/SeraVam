@@ -1,0 +1,2 @@
+{"id":1,"id_voiture":4,"id_client":5,"prix_vente":42000000,"montant_remise":0,"statut":"confirmee","date_vente":"DATE","client_nom":"Rakotomalala","client_prenom":"Lalaina","modele":"Clio","matricule":"4567 TBD","employe":"Mialy","montant_paye":0}
+[HTTP 200]
