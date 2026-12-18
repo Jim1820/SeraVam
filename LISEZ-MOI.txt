@@ -1,0 +1,6 @@
+Ce dossier REMPLACE le patch precedent (SeraVam_patch_ws) : il contient tout (v1 alignee + v2).
+Copier dans le projet en ecrasant :  app/api/   app/models/VenteModel.php   app/routes.php   tests/
+
+Serveur (PowerShell) :   $env:API_DEV="1"; php -S localhost:8000 -t public public/index.php
+Tests (Git Bash)     :   bash tests/v1.sh      (compare avec tests/ref, cree par:  bash tests/v1.sh ref)
+                         bash tests/v2.sh      (23 verifications)

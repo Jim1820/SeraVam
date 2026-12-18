@@ -6,9 +6,10 @@ class VenteControllerV1 extends ApiController
     public static function index(): void
     {
         $user = static::acteur();
-        static::executer(function () use ($user): void {
-            $ventes = (new VenteModel(Flight::db()))->all($user);
-            Reponse::succes(array_map([static::class, 'presenter'], $ventes));
+        static::exiger($user, 'gestionnaire');
+        static::executer(function (): void {
+            $ventes = (new VenteModel(Flight::db()))->all();
+            static::ok(array_map(fn(array $v): array => static::presenter($v), $ventes));
         });
     }
 
@@ -16,9 +17,10 @@ class VenteControllerV1 extends ApiController
     public static function show(string $id): void
     {
         $user = static::acteur();
+        static::exiger($user, 'gestionnaire');
         $venteId = static::id($id);
-        static::executer(function () use ($user, $venteId): void {
-            Reponse::succes(static::presenter(static::trouver($user, $venteId)));
+        static::executer(function () use ($venteId): void {
+            static::ok(static::presenter(static::trouver($venteId)));
         });
     }
 
@@ -26,24 +28,26 @@ class VenteControllerV1 extends ApiController
     public static function store(): void
     {
         $user = static::acteur();
+        static::exiger($user, 'vendeur');
         $data = static::corps();
         $data['offer_id'] = (string) ($data['offer_id'] ?? '');
+        static::controler($data, true);
 
         static::executer(function () use ($user, $data): void {
             // Même protection contre le double envoi que côté web
             $cle = trim((string) ($_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? ''));
-            $route = '/api/ventes';
+            $route = static::cheminBase() . '/ventes';
             $idempotence = new IdempotencyModel(Flight::db());
             if ($cle !== '' && $idempotence->alreadyUsed($cle, (int) $user['id'], $route)) {
-                Reponse::erreur('Cette vente a déjà été enregistrée.', 409);
+                static::erreur('Cette vente a déjà été enregistrée.', 409, 'CONFLIT');
             }
 
             $id = (new VenteModel(Flight::db()))->create($user, $data);
             if ($cle !== '') {
                 $idempotence->record($cle, (int) $user['id'], $route);
             }
-            // Pas de find() ici : il est réservé au gestionnaire, create() au vendeur
-            Reponse::succes(['id' => $id, 'statut' => 'en_attente'], 201);
+            Flight::response()->header('Location', static::cheminBase() . "/ventes/$id");
+            static::ok(static::presenter(static::trouver($id)), 201);
         });
     }
 
@@ -51,14 +55,30 @@ class VenteControllerV1 extends ApiController
     public static function update(string $id): void
     {
         $user = static::acteur();
+        static::exiger($user, 'gestionnaire');
         $venteId = static::id($id);
         $data = static::corps();
         $data['sale_id'] = $venteId; // l'id de l'URL fait foi
+        static::controler($data, false);
 
         static::executer(function () use ($user, $venteId, $data): void {
-            static::trouver($user, $venteId);
+            static::trouver($venteId);                       // 404 avant toute modification
             (new VenteModel(Flight::db()))->update($user, $data);
-            Reponse::succes(static::presenter(static::trouver($user, $venteId)));
+            static::ok(static::presenter(static::trouver($venteId)));
+        });
+    }
+
+    /** DELETE /ventes/@id : uniquement une vente en attente, sans paiement. */
+    public static function destroy(string $id): void
+    {
+        $user = static::acteur();
+        static::exiger($user, 'gestionnaire');
+        $venteId = static::id($id);
+
+        static::executer(function () use ($user, $venteId): void {
+            static::trouver($venteId);
+            (new VenteModel(Flight::db()))->supprimer($user, $venteId);
+            Reponse::vide();
         });
     }
 
@@ -78,10 +98,11 @@ class VenteControllerV1 extends ApiController
     public static function paiements(string $id): void
     {
         $user = static::acteur();
+        static::exiger($user, 'gestionnaire');
         $venteId = static::id($id);
         static::executer(function () use ($user, $venteId): void {
-            static::trouver($user, $venteId);
-            Reponse::succes((new PaiementModel(Flight::db()))->forSale($user, $venteId));
+            static::trouver($venteId);
+            static::ok((new PaiementModel(Flight::db()))->forSale($user, $venteId));
         });
     }
 
@@ -89,40 +110,51 @@ class VenteControllerV1 extends ApiController
     public static function historique(string $id): void
     {
         $user = static::acteur();
+        static::exiger($user, 'gestionnaire');
         $venteId = static::id($id);
         static::executer(function () use ($user, $venteId): void {
-            static::trouver($user, $venteId);
-            Reponse::succes(
-                (new OperationStatusHistoryModel(Flight::db()))->forOperation($user, 'vente', $venteId)
-            );
+            static::trouver($venteId);
+            static::ok((new OperationStatusHistoryModel(Flight::db()))->forOperation($user, 'vente', $venteId));
         });
     }
 
     protected static function agir(string $id, string $action): void
     {
         $user = static::acteur();
+        static::exiger($user, 'gestionnaire');
         $venteId = static::id($id);
         $data = static::corps();
 
         static::executer(function () use ($user, $venteId, $action, $data): void {
-            static::trouver($user, $venteId);
+            static::trouver($venteId);
             (new VenteModel(Flight::db()))->act($user, $venteId, $action, (string) ($data['motif'] ?? ''));
-            Reponse::succes(static::presenter(static::trouver($user, $venteId)));
+            static::ok(static::presenter(static::trouver($venteId)));
         });
     }
 
-    protected static function trouver(array $user, int $id): array
+    protected static function trouver(int $id): array
     {
         $vente = (new VenteModel(Flight::db()))->find($id);
         if ($vente === null) {
-            Reponse::erreur('Vente introuvable.', 404);
+            static::erreur('Vente introuvable.', 404, 'NON_TROUVE');
         }
         return $vente;
     }
 
-    /** Forme JSON d'une vente en v1 : la ligne SQL telle quelle. */
+    // ---- Points d'extension surchargés par la v2 ----
+
+    protected static function cheminBase(): string
+    {
+        return '/api/v1';
+    }
+
     protected static function presenter(array $vente): array
     {
-        return $vente;
+        return VentePresenterV1::presenter($vente);
+    }
+
+    /** v1 : pas de pré-validation champ par champ (les messages viennent du modèle). */
+    protected static function controler(array $data, bool $creation): void
+    {
     }
 }

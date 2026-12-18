@@ -31,9 +31,70 @@ final class VenteModel extends BaseModel
          JOIN voiture a ON a.id = v.id_voiture
          LEFT JOIN users u ON u.id = v.id_user";
 
+    public const STATUTS = ['en_attente', 'confirmee', 'annulee'];
+
+    /** Appel sans paramètre = comportement d'origine (toutes les ventes). */
     public function all(): array
     {
-        return $this->pdo->query(self::SELECT . ' ORDER BY v.id DESC')->fetchAll(PDO::FETCH_ASSOC);
+        return $this->lister();
+    }
+
+    /** Liste avec filtre facultatif sur le statut et pagination facultative. */
+    public function lister(?string $statut = null, ?int $limite = null, int $decalage = 0): array
+    {
+        $sql = self::SELECT;
+        $params = [];
+        if ($statut !== null && $statut !== '') {
+            $sql .= ' WHERE v.statut = ?';
+            $params[] = $statut;
+        }
+        $sql .= ' ORDER BY v.id DESC';
+        if ($limite !== null) {
+            $sql .= ' LIMIT ' . max(1, $limite) . ' OFFSET ' . max(0, $decalage);
+        }
+        $q = $this->pdo->prepare($sql);
+        $q->execute($params);
+        return $q->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function compter(?string $statut = null): int
+    {
+        if ($statut !== null && $statut !== '') {
+            $q = $this->pdo->prepare('SELECT COUNT(*) FROM vente WHERE statut = ?');
+            $q->execute([$statut]);
+            return (int)$q->fetchColumn();
+        }
+        return (int)$this->pdo->query('SELECT COUNT(*) FROM vente')->fetchColumn();
+    }
+
+    /**
+     * Validation de FORME champ par champ (règle partagée web / API v2).
+     * Les règles métier (véhicule disponible, etc.) restent dans create() et update().
+     * @return array<string,string> champ => message ; tableau vide si tout est valide
+     */
+    public static function valider(array $input, bool $creation = true): array
+    {
+        $erreurs = [];
+        $entierPositif = static fn($v): bool => filter_var($v, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false;
+
+        if (!$entierPositif($input['client_id'] ?? null)) {
+            $erreurs['client_id'] = 'entier positif attendu';
+        }
+        if ($creation) {
+            if (!$entierPositif($input['vehicle_id'] ?? null)) {
+                $erreurs['vehicle_id'] = 'entier positif attendu';
+            }
+            $offre = $input['offer_id'] ?? '';
+            if ($offre !== '' && $offre !== null && !$entierPositif($offre)) {
+                $erreurs['offer_id'] = 'entier positif attendu ou absent';
+            }
+        } else {
+            $prix = filter_var($input['prix_vente'] ?? null, FILTER_VALIDATE_FLOAT);
+            if ($prix === false || $prix < 0) {
+                $erreurs['prix_vente'] = 'nombre positif attendu';
+            }
+        }
+        return $erreurs;
     }
 
     public function find(int $id): ?array
@@ -130,6 +191,27 @@ final class VenteModel extends BaseModel
                 throw new DomainException('Action sur la vente invalide.');
             }
             $this->audit->record($actor, $action, 'vente', $id, ['motif' => trim($reason)]);
+        });
+    }
+
+    /** Supprime une vente en attente SANS paiement (sinon : l'annuler). */
+    public function supprimer(array $actor, int $id): void
+    {
+        $this->authorization->requireRole($actor, 'gestionnaire');
+        $sale = $this->byId($id);
+
+        $this->transaction(function () use ($actor, $id, $sale): void {
+            if ($sale['statut'] !== 'en_attente') {
+                throw new DomainException('Seule une vente en attente peut être supprimée ; utilisez l’annulation.');
+            }
+            if ($this->exists('SELECT 1 FROM paiement WHERE id_vente = ? LIMIT 1', [$id])) {
+                throw new DomainException('Cette vente a des paiements : annulez-la au lieu de la supprimer.');
+            }
+            $this->pdo->prepare("DELETE FROM operation_status_history WHERE operation_type = 'vente' AND operation_id = ?")
+                ->execute([$id]);
+            $this->pdo->prepare('DELETE FROM vente WHERE id = ?')->execute([$id]);
+            $this->voitures->restoreStatus((int)$sale['id_voiture']);
+            $this->audit->record($actor, 'suppression', 'vente', $id, ['vehicule_id' => (int)$sale['id_voiture']]);
         });
     }
 

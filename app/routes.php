@@ -72,6 +72,14 @@ Flight::route('POST /resend-verification', ['AuthController', 'postResend']);
 Flight::map('notFound', function () {
     $request = Flight::request();
 
+    // URL inconnue sous /api : réponse JSON, pas la page HTML
+    if (str_starts_with($request->url, '/api/v2')) {
+        Reponse::erreurV2('Route introuvable.', 404, 'NON_TROUVE');
+    }
+    if (str_starts_with($request->url, '/api')) {
+        Reponse::erreur('Route introuvable.', 404);
+    }
+
     $html = Flight::view()->fetch('errors/404', [
         'base' => rtrim($request->base, '/'),
         'url'  => $request->url,
@@ -89,7 +97,5 @@ Flight::route('GET /home', function () {
     require_auth();
     Flight::render('auth/home', ['user' => $_SESSION['user']]);
 });
-
-
 
 require __DIR__ . '/api/routes.php';
