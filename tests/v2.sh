@@ -50,6 +50,10 @@ verifier "DELETE à nouveau -> 404"         'HTTP/1.1 404' -X DELETE "${G[@]}" $
 # Dépréciation : v1 uniquement
 verifier "dépréciation présente sur v1"    'Deprecation: ' "${G[@]}" $BASE/api/v1/ventes
 verifier "Sunset présent sur v1"           'Sunset: ' "${G[@]}" $BASE/api/v1/ventes
+verifier "Link successor-version sur v1"   'Link: </api/v2>; rel="successor-version"' "${G[@]}" $BASE/api/v1/ventes
+verifier "dépréciation aussi sur une erreur v1 (404)" 'HTTP/1.1 404.*Deprecation: ' "${G[@]}" $BASE/api/v1/ventes/99999
+verifier "version inconnue v9 -> 404 JSON" 'HTTP/1.1 404.*"erreur":"Route introuvable."' "${G[@]}" $BASE/api/v9/ventes
+absent   "AUCUN en-tête de dépréciation sur v9" '^(Deprecation|Sunset|Link):' "${G[@]}" $BASE/api/v9/ventes
 absent   "AUCUN en-tête de dépréciation sur v2" '^(Deprecation|Sunset):' "${G[@]}" $V2/ventes
 
 echo; echo "Résultat : $OK OK, $KO KO"; [ $KO -eq 0 ]
